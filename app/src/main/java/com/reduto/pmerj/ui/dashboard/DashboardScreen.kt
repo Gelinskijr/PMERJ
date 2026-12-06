@@ -163,7 +163,7 @@ fun DashboardScreen(
     fun voltarModulo() {
         module = when {
             module.startsWith("servico_") -> {
-                module = "Servico"
+                "Servico"
             }
 
             module.startsWith("promocoes_") -> {
