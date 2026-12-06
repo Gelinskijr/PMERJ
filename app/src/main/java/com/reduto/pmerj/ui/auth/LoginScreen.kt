@@ -114,7 +114,7 @@ fun LoginScreen() {
                         password = ""
                         loggingOut = false
                     }
-                }""
+                }
             }
         )
         return
