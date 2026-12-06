@@ -494,7 +494,7 @@ fun CorregedoriaScreen(
                 denunciaDireta = null
                 abrirChatInicial = false
                 reload++
-                parecer = """
+                parecer = ""
                 mensagem = ""
             }
         ) {
