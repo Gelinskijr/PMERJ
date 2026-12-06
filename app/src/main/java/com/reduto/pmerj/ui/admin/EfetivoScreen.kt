@@ -1,6 +1,7 @@
 package com.reduto.pmerj.ui.admin
 
 import androidx.compose.foundation.layout.*
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -23,7 +24,7 @@ private val EfRed = Color(0xFFFF7777)
 private val EfGold = Color(0xFFE9C46A)
 
 @Composable
-fun EfetivoScreen() {
+fun EfetivoScreen(onExit: () -> Unit = {}) {
 
     val context = LocalContext.current
 
@@ -37,11 +38,38 @@ fun EfetivoScreen() {
     var error by remember { mutableStateOf("") }
     var reload by remember { mutableStateOf(0) }
 
+    var tela by remember { mutableStateOf("lista") }
+    var policialId by remember { mutableStateOf("") }
+
+    var fichaSelecionada by remember {
+        mutableStateOf<FichaPolicial?>(null)
+    }
+
+    var podeCadastrar by remember {
+        mutableStateOf(false)
+    }
+
+    fun voltarLista() {
+        tela = "lista"
+        policialId = ""
+        fichaSelecionada = null
+        reload++
+    }
+
+    BackHandler(enabled = tela != "lista") {
+        if (tela == "editar" || tela == "historico") {
+            tela = "ficha"
+        } else {
+            voltarLista()
+        }
+    }
+
     LaunchedEffect(reload) {
 
         loading = true
         error = ""
         policiais = emptyList()
+        podeCadastrar = false
 
         val token = SessionManager.getAccessToken(context)
 
@@ -50,6 +78,15 @@ fun EfetivoScreen() {
             error = "Sessao expirada. Entre novamente."
 
         } else {
+
+            val permissoes =
+                PermissionService.minhasPermissoes(token)
+
+            podeCadastrar = permissoes.success &&
+                permissoes.data.orEmpty().any {
+                    it.codigo == "efetivo.cadastrar" &&
+                    it.permitido == true
+                }
 
             val result = EfetivoService.listarEfetivo(token)
 
@@ -61,6 +98,72 @@ fun EfetivoScreen() {
         }
 
         loading = false
+    }
+
+    when (tela) {
+
+        "cadastro" -> {
+            CadastroPolicialScreen(
+                onBack = { voltarLista() },
+                onSuccess = { voltarLista() }
+            )
+            return
+        }
+
+        "ficha" -> {
+            FichaPolicialScreen(
+                policialId = policialId,
+                onBack = { voltarLista() },
+                onEditar = {
+                    fichaSelecionada = it
+                    tela = "editar"
+                },
+                onHistorico = {
+                    fichaSelecionada = it
+                    tela = "historico"
+                }
+            )
+            return
+        }
+
+        "editar" -> {
+            val ficha = fichaSelecionada
+
+            if (ficha != null) {
+                EditarPolicialScreen(
+                    policial = ficha,
+                    onBack = { tela = "ficha" },
+                    onSuccess = { tela = "ficha" }
+                )
+            } else {
+                TextButton(onClick = { voltarLista() }) {
+                    Text("Voltar ao efetivo")
+                }
+            }
+            return
+        }
+
+        "historico" -> {
+            val ficha = fichaSelecionada
+
+            if (ficha != null) {
+                HistoricoPolicialScreen(
+                    policial = ficha,
+                    onBack = { tela = "ficha" }
+                )
+            } else {
+                TextButton(onClick = { voltarLista() }) {
+                    Text("Voltar ao efetivo")
+                }
+            }
+            return
+        }
+    }
+
+    TextButton(onClick = onExit) {
+        Icon(Icons.Default.ArrowBack, null)
+        Spacer(Modifier.width(8.dp))
+        Text("Voltar")
     }
 
     Text(
@@ -82,12 +185,30 @@ fun EfetivoScreen() {
     Spacer(Modifier.height(8.dp))
 
     Text(
-        "Consulta dos policiais cadastrados na corporacao.",
+        "Cadastro, consulta e gerenciamento funcional da corporacao.",
         color = EfSilver,
         fontSize = 13.sp
     )
 
     Spacer(Modifier.height(20.dp))
+
+    if (podeCadastrar && !loading) {
+
+        Button(
+            onClick = { tela = "cadastro" },
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = EfBlue
+            ),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(Icons.Default.PersonAdd, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Cadastrar novo policial")
+        }
+
+        Spacer(Modifier.height(20.dp))
+    }
 
     if (loading) {
 
@@ -330,6 +451,39 @@ fun EfetivoScreen() {
                     color = Color.White,
                     fontSize = 14.sp
                 )
+
+                Spacer(Modifier.height(16.dp))
+
+                OutlinedButton(
+                    onClick = {
+                        policialId = policial.id
+                        fichaSelecionada = null
+                        tela = "ficha"
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+
+                    Icon(
+                        Icons.Default.Badge,
+                        null,
+                        tint = EfBlue
+                    )
+
+                    Spacer(Modifier.width(8.dp))
+
+                    Text(
+                        "Consultar ficha funcional",
+                        color = EfBlue,
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    Icon(
+                        Icons.Default.ChevronRight,
+                        null,
+                        tint = EfSilver
+                    )
+                }
             }
         }
     }

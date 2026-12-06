@@ -301,10 +301,12 @@ fun DashboardScreen(
 
             if (module.isNotEmpty()) {
 
-                TextButton(onClick = { voltarModulo() }) {
-                    Icon(Icons.Default.ArrowBack, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Voltar")
+                if (module !in listOf("admin_efetivo", "Efetivo")) {
+                    TextButton(onClick = { voltarModulo() }) {
+                        Icon(Icons.Default.ArrowBack, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Voltar")
+                    }
                 }
 
                 when (module) {
@@ -317,7 +319,7 @@ fun DashboardScreen(
                     }
 
                     "admin_efetivo", "Efetivo" -> {
-                        EfetivoScreen()
+                        EfetivoScreen(onExit = { voltarModulo() })
                     }
 
                     "admin_patentes" -> {
