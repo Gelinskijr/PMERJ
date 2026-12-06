@@ -28,6 +28,7 @@ import com.reduto.pmerj.ui.notifications.NotificationScreen
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import com.reduto.pmerj.ui.admin.*
+import com.reduto.pmerj.ui.promotions.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 
@@ -160,6 +161,10 @@ fun DashboardScreen(
 
     fun voltarModulo() {
         module = when {
+            module.startsWith("promocoes_") -> {
+                "Promocoes"
+            }
+
             module.startsWith("admin_contas_") -> {
                 "admin_contas"
             }
@@ -322,6 +327,53 @@ fun DashboardScreen(
                 }
 
                 when (module) {
+
+                    "Promocoes" -> {
+                        PromotionScreen(
+                            policial = policial,
+                            onNavigate = { module = it }
+                        )
+                    }
+
+                    "promocoes_promover" -> {
+                        ChangeRankScreen(
+                            policial = policial,
+                            promocao = true,
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "promocoes_rebaixar" -> {
+                        ChangeRankScreen(
+                            policial = policial,
+                            promocao = false,
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "promocoes_historico" -> {
+                        PromotionHistoryScreen(
+                            policial = policial,
+                            pessoal = false,
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "promocoes_pessoal",
+                    "notificacao_promocao" -> {
+                        PromotionHistoryScreen(
+                            policial = policial,
+                            pessoal = true,
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "promocoes_hierarquia" -> {
+                        RankHierarchyScreen(
+                            policial = policial,
+                            onBack = { voltarModulo() }
+                        )
+                    }
 
                     "Comando-Geral" -> {
                         AdminScreen(
@@ -562,6 +614,12 @@ fun DashboardScreen(
                                 aviso.referenciaTipo == "denuncia_chat"
 
                             module = "notificacao_corregedoria"
+
+                        } else if (
+                            !destino.isNullOrBlank() &&
+                            aviso.referenciaTipo == "promocao"
+                        ) {
+                            module = "notificacao_promocao"
                         }
                     }
                 )
