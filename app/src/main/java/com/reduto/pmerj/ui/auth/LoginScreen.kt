@@ -41,6 +41,7 @@ fun LoginScreen() {
     var loading by remember { mutableStateOf(false) }
     var policial by remember { mutableStateOf<Policial?>(null) }
     var civil by remember { mutableStateOf(false) }
+    var civilId by remember { mutableStateOf("") }
     var civilLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current.applicationContext
@@ -101,10 +102,12 @@ fun LoginScreen() {
         return
     }
 
-    if (civil) {
+    if (civil && civilId.isNotBlank()) {
         CivilScreen(
+            destinatarioId = civilId,
             onExit = {
                 civil = false
+                civilId = ""
                 message = ""
             }
         )
@@ -343,7 +346,8 @@ fun LoginScreen() {
 
                         if (result.success &&
                             access != null &&
-                            refresh != null
+                            refresh != null &&
+                            !result.id.isNullOrBlank()
                         ) {
                             SessionManager.saveCivil(
                                 context,
@@ -353,6 +357,7 @@ fun LoginScreen() {
 
                             email = ""
                             password = ""
+                            civilId = result.id.orEmpty()
                             civil = true
                         } else {
                             message = result.message

@@ -19,6 +19,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.R
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.BackHandler
+import com.reduto.pmerj.data.SessionManager
+import com.reduto.pmerj.data.NotificationService
+import com.reduto.pmerj.data.NotificationRealtime
+import com.reduto.pmerj.ui.notifications.NotificationScreen
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 
 private val Navy = Color(0xFF050D19)
 private val Panel = Color(0xFF101F35)
@@ -26,10 +34,82 @@ private val Blue = Color(0xFF007BFF)
 private val Silver = Color(0xFFC0CCD9)
 
 @Composable
-fun CivilScreen(onExit: () -> Unit) {
+fun CivilScreen(
+    destinatarioId: String,
+    onExit: () -> Unit
+) {
 
     var selected by remember { mutableStateOf(0) }
     var module by remember { mutableStateOf("") }
+
+    val context = LocalContext.current
+    val notificationScope = rememberCoroutineScope()
+
+    var notificacoesNaoLidas by remember(destinatarioId) {
+        mutableStateOf(0L)
+    }
+
+    val notificationUpdates = remember(destinatarioId) {
+        Channel<Unit>(Channel.CONFLATED)
+    }
+
+    LaunchedEffect(destinatarioId) {
+
+        notificationUpdates.trySend(Unit)
+
+        for (sinal in notificationUpdates) {
+
+            val token =
+                SessionManager.getCivilAccessToken(context)
+
+            if (!token.isNullOrBlank()) {
+
+                val result =
+                    NotificationService.contarNaoLidas(token)
+
+                if (result.success) {
+                    notificacoesNaoLidas =
+                        result.data ?: 0L
+                }
+
+            } else {
+                notificacoesNaoLidas = 0L
+            }
+        }
+    }
+
+    LaunchedEffect(destinatarioId) {
+        while (isActive) {
+            delay(15000)
+            notificationUpdates.trySend(Unit)
+        }
+    }
+
+    DisposableEffect(destinatarioId) {
+
+        val realtime = NotificationRealtime(
+            scope = notificationScope,
+            tokenProvider = {
+                SessionManager.getCivilAccessToken(context)
+            },
+            destinatarioId = destinatarioId,
+            onState = {},
+            onNotification = {
+                notificationUpdates.trySend(Unit)
+            }
+        )
+
+        realtime.connect()
+
+        onDispose {
+            realtime.disconnect()
+        }
+    }
+
+    BackHandler(module == "Notificações") {
+        module = ""
+    }
+
 
     Scaffold(
         containerColor = Navy,
@@ -99,6 +179,36 @@ fun CivilScreen(onExit: () -> Unit) {
                     )
                 }
 
+                IconButton(
+                    onClick = {
+                        module = "Notificações"
+                    }
+                ) {
+                    BadgedBox(
+                        badge = {
+                            if (notificacoesNaoLidas > 0) {
+                                Badge(
+                                    containerColor = Color(0xFFE53935),
+                                    contentColor = Color.White
+                                ) {
+                                    Text(
+                                        if (notificacoesNaoLidas > 99)
+                                            "99+"
+                                        else
+                                            notificacoesNaoLidas.toString()
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            Icons.Default.Notifications,
+                            contentDescription = "Notificações",
+                            tint = Silver
+                        )
+                    }
+                }
+
                 IconButton(onClick = onExit) {
                     Icon(
                         Icons.Default.ExitToApp,
@@ -126,6 +236,14 @@ fun CivilScreen(onExit: () -> Unit) {
                 Spacer(Modifier.height(16.dp))
 
                 when (module) {
+
+                    "Notificações" -> {
+                        NotificationScreen(
+                            destinatarioId = destinatarioId,
+                            civil = true
+                        )
+                    }
+
                     "Denunciar policial" -> {
                         CivilDenunciaScreen(
                             onFinish = {

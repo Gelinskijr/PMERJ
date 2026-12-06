@@ -22,6 +22,11 @@ import com.reduto.pmerj.R
 import com.reduto.pmerj.data.Policial
 import com.reduto.pmerj.data.PermissionService
 import com.reduto.pmerj.data.SessionManager
+import com.reduto.pmerj.data.NotificationService
+import com.reduto.pmerj.data.NotificationRealtime
+import com.reduto.pmerj.ui.notifications.NotificationScreen
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
 import com.reduto.pmerj.ui.admin.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
@@ -40,6 +45,69 @@ fun DashboardScreen(
     var module by remember { mutableStateOf("") }
 
     val context = LocalContext.current
+    val notificationScope = rememberCoroutineScope()
+
+    var notificacoesNaoLidas by remember(policial.id) {
+        mutableStateOf(0L)
+    }
+
+    val notificationUpdates = remember(policial.id) {
+        Channel<Unit>(Channel.CONFLATED)
+    }
+
+    LaunchedEffect(policial.id) {
+
+        notificationUpdates.trySend(Unit)
+
+        for (sinal in notificationUpdates) {
+
+            val token = SessionManager.getAccessToken(context)
+
+            if (!token.isNullOrBlank()) {
+
+                val result =
+                    NotificationService.contarNaoLidas(token)
+
+                notificacoesNaoLidas =
+                    if (result.success)
+                        result.data ?: 0L
+                    else
+                        0L
+
+            } else {
+                notificacoesNaoLidas = 0L
+            }
+        }
+    }
+
+    LaunchedEffect(policial.id) {
+        while (isActive) {
+            delay(15000)
+            notificationUpdates.trySend(Unit)
+        }
+    }
+
+    DisposableEffect(policial.id) {
+
+        val realtime = NotificationRealtime(
+            scope = notificationScope,
+            tokenProvider = {
+                SessionManager.getAccessToken(context)
+            },
+            destinatarioId = policial.id,
+            onState = {},
+            onNotification = {
+                notificationUpdates.trySend(Unit)
+            }
+        )
+
+        realtime.connect()
+
+        onDispose {
+            realtime.disconnect()
+        }
+    }
+
 
     var allowed by remember(policial.id) {
         mutableStateOf<Set<String>>(emptySet())
@@ -113,7 +181,25 @@ fun DashboardScreen(
                             module = ""
                         },
                         icon = {
-                            Icon(icons[index], label)
+                            BadgedBox(
+                                badge = {
+                                    if (index == 2 && notificacoesNaoLidas > 0) {
+                                        Badge(
+                                            containerColor = Color(0xFFE53935),
+                                            contentColor = Color.White
+                                        ) {
+                                            Text(
+                                                if (notificacoesNaoLidas > 99)
+                                                    "99+"
+                                                else
+                                                    notificacoesNaoLidas.toString()
+                                            )
+                                        }
+                                    }
+                                }
+                            ) {
+                                Icon(icons[index], label)
+                            }
                         },
                         label = { Text(label) },
                         colors = NavigationBarItemDefaults.colors(
@@ -168,11 +254,29 @@ fun DashboardScreen(
                     selected = 2
                     module = ""
                 }) {
-                    Icon(
-                        Icons.Default.Notifications,
-                        "Avisos",
-                        tint = Silver
-                    )
+                    BadgedBox(
+                        badge = {
+                            if (notificacoesNaoLidas > 0) {
+                                Badge(
+                                    containerColor = Color(0xFFE53935),
+                                    contentColor = Color.White
+                                ) {
+                                    Text(
+                                        if (notificacoesNaoLidas > 99)
+                                            "99+"
+                                        else
+                                            notificacoesNaoLidas.toString()
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            Icons.Default.Notifications,
+                            "Avisos",
+                            tint = Silver
+                        )
+                    }
                 }
             }
 
@@ -377,18 +481,9 @@ fun DashboardScreen(
 
             } else if (selected == 2) {
 
-                Text(
-                    "Central de avisos",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-
-                Spacer(Modifier.height(20.dp))
-
-                Text(
-                    "Nenhum comunicado disponivel nesta versao.",
-                    color = Silver
+                NotificationScreen(
+                    destinatarioId = policial.id,
+                    civil = false
                 )
 
             } else {
