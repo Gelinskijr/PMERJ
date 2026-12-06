@@ -526,7 +526,17 @@ fun ServiceScreen(
                                     actionError = "Sessão expirada."
                                 } else {
                                     val result = if (encerrando) {
-                                        ServiceService.encerrarServico(token)
+                                        if (jornadaEsperada.isNullOrBlank()) {
+                                            ServiceResult<String>(
+                                                false,
+                                                "Jornada invalida. Atualize os dados."
+                                            )
+                                        } else {
+                                            ServiceService.encerrarServico(
+                                                token,
+                                                jornadaEsperada
+                                            )
+                                        }
                                     } else {
                                         ServiceService.iniciarServico(token)
                                     }

@@ -174,11 +174,13 @@ object ServiceService {
     }
 
     suspend fun encerrarServico(
-        token: String
+        token: String,
+        servicoId: String
     ): ServiceResult<String> {
         return request(
             token,
-            "encerrar_servico"
+            "encerrar_servico",
+            JSONObject().put("p_servico_id", servicoId)
         ) { parseUuid(it) }
     }
 
