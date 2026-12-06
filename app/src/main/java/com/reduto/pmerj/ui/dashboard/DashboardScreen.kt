@@ -20,6 +20,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.R
 import com.reduto.pmerj.data.Policial
+import com.reduto.pmerj.data.PermissionService
+import com.reduto.pmerj.data.SessionManager
+import com.reduto.pmerj.ui.admin.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.BackHandler
 
 private val Navy = Color(0xFF050D19)
 private val Panel = Color(0xFF101F35)
@@ -33,6 +38,54 @@ fun DashboardScreen(
 ) {
     var selected by remember { mutableStateOf(0) }
     var module by remember { mutableStateOf("") }
+
+    val context = LocalContext.current
+
+    var allowed by remember(policial.id) {
+        mutableStateOf<Set<String>>(emptySet())
+    }
+
+    var permissionError by remember {
+        mutableStateOf("")
+    }
+
+    var permissionReload by remember {
+        mutableStateOf(0)
+    }
+
+    LaunchedEffect(policial.id, permissionReload, module, selected) {
+        allowed = emptySet()
+        permissionError = ""
+
+        val token = SessionManager.getAccessToken(context)
+
+        if (!token.isNullOrBlank()) {
+            val result = PermissionService.minhasPermissoes(token)
+
+            if (result.success) {
+                allowed = result.data.orEmpty()
+                    .filter { it.permitido == true }
+                    .map { it.codigo }
+                    .toSet()
+            } else {
+                permissionError = result.message
+            }
+        } else {
+            permissionError = "Sessao expirada."
+        }
+    }
+
+    fun voltarModulo() {
+        module = if (module.startsWith("admin_")) {
+            "Comando-Geral"
+        } else {
+            ""
+        }
+    }
+
+    BackHandler(enabled = module.isNotEmpty()) {
+        voltarModulo()
+    }
 
     Scaffold(
         modifier = Modifier.systemBarsPadding(),
@@ -129,25 +182,69 @@ fun DashboardScreen(
 
             if (module.isNotEmpty()) {
 
-                TextButton(onClick = { module = "" }) {
+                TextButton(onClick = { voltarModulo() }) {
                     Icon(Icons.Default.ArrowBack, null)
                     Spacer(Modifier.width(8.dp))
                     Text("Voltar")
                 }
 
-                Text(
-                    module,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
+                when (module) {
 
-                Spacer(Modifier.height(16.dp))
+                    "Comando-Geral" -> {
+                        AdminScreen(
+                            policial = policial,
+                            onNavigate = { module = it }
+                        )
+                    }
 
-                Text(
-                    "Modulo em desenvolvimento.",
-                    color = Silver
-                )
+                    "admin_efetivo", "Efetivo" -> {
+                        EfetivoScreen()
+                    }
+
+                    "admin_patentes" -> {
+                        RankPermissionScreen()
+                    }
+
+                    "admin_individual" -> {
+                        OfficerPermissionScreen()
+                    }
+
+                    "admin_auditoria" -> {
+                        AuditScreen()
+                    }
+
+                    "admin_corregedoria" -> {
+                        Text(
+                            "Corregedoria",
+                            color = Color.White,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(Modifier.height(16.dp))
+
+                        Text(
+                            "Sistema de denuncias em desenvolvimento.",
+                            color = Silver
+                        )
+                    }
+
+                    else -> {
+                        Text(
+                            module,
+                            fontSize = 26.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+
+                        Spacer(Modifier.height(16.dp))
+
+                        Text(
+                            "Modulo em desenvolvimento.",
+                            color = Silver
+                        )
+                    }
+                }
 
             } else if (selected == 0 || selected == 1) {
 
@@ -243,7 +340,26 @@ fun DashboardScreen(
                     "Regulamentos" to Icons.Default.MenuBook
                 )
 
-                if (policial.permissao == "comando") {
+                if ("efetivo.ver" !in allowed) {
+                    modules.removeAll { it.first == "Efetivo" }
+                }
+
+                if (permissionError.isNotEmpty()) {
+                    Text(permissionError, color = Silver)
+
+                    TextButton(onClick = { permissionReload++ }) {
+                        Text("Atualizar autorizacoes", color = Blue)
+                    }
+                }
+
+                if (allowed.any {
+                    it in setOf(
+                        "efetivo.ver",
+                        "permissoes.gerenciar",
+                        "auditoria.ver",
+                        "corregedoria.ver"
+                    )
+                }) {
                     modules.add(
                         "Comando-Geral" to Icons.Default.AdminPanelSettings
                     )
