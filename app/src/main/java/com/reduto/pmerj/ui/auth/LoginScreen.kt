@@ -26,6 +26,8 @@ import com.reduto.pmerj.data.AuthService
 import com.reduto.pmerj.ui.dashboard.DashboardScreen
 import com.reduto.pmerj.data.Policial
 import kotlinx.coroutines.launch
+import com.reduto.pmerj.data.CivilAuthService
+import com.reduto.pmerj.ui.civil.CivilScreen
 import androidx.compose.ui.platform.LocalContext
 import com.reduto.pmerj.data.SessionManager
 
@@ -38,6 +40,8 @@ fun LoginScreen() {
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var policial by remember { mutableStateOf<Policial?>(null) }
+    var civil by remember { mutableStateOf(false) }
+    var civilLoading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current.applicationContext
     var restoring by remember { mutableStateOf(true) }
@@ -94,6 +98,16 @@ fun LoginScreen() {
                 )
             }
         }
+        return
+    }
+
+    if (civil) {
+        CivilScreen(
+            onExit = {
+                civil = false
+                message = ""
+            }
+        )
         return
     }
 
@@ -270,7 +284,7 @@ fun LoginScreen() {
                     }
                 }
             },
-            enabled = !loading,
+            enabled = !loading && !civilLoading,
             colors = ButtonDefaults.buttonColors(
                 containerColor = blue,
                 contentColor = Color.White
@@ -293,6 +307,89 @@ fun LoginScreen() {
                     text = "ACESSAR SISTEMA",
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
+                )
+            }
+        }
+
+
+        Spacer(Modifier.height(24.dp))
+
+        Text(
+            text = "Não faz parte da corporação?",
+            color = silver,
+            fontSize = 13.sp
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        OutlinedButton(
+            onClick = {
+                civilLoading = true
+                message = ""
+
+                scope.launch {
+                    try {
+                        val saved =
+                            SessionManager.getCivilRefreshToken(context)
+
+                        val result = if (saved != null) {
+                            CivilAuthService.restoreSession(saved)
+                        } else {
+                            CivilAuthService.login()
+                        }
+
+                        val access = result.accessToken
+                        val refresh = result.refreshToken
+
+                        if (result.success &&
+                            access != null &&
+                            refresh != null
+                        ) {
+                            SessionManager.saveCivil(
+                                context,
+                                access,
+                                refresh
+                            )
+
+                            email = ""
+                            password = ""
+                            civil = true
+                        } else {
+                            message = result.message
+                        }
+
+                    } catch (e: Exception) {
+                        message = "Não foi possível acessar o portal."
+                    } finally {
+                        civilLoading = false
+                    }
+                }
+            },
+            enabled = !loading && !civilLoading,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+        ) {
+            if (civilLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp),
+                    color = blue,
+                    strokeWidth = 2.dp
+                )
+                Spacer(Modifier.width(10.dp))
+                Text("CONECTANDO...")
+            } else {
+                Icon(
+                    Icons.Default.Person,
+                    contentDescription = null,
+                    tint = blue
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "ENTRAR COMO CIVIL",
+                    color = blue,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

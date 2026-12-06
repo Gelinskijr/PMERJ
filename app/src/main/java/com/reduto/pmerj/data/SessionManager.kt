@@ -135,4 +135,52 @@ object SessionManager {
             Context.MODE_PRIVATE
         ).edit().clear().apply()
     }
+
+    fun saveCivil(
+        context: Context,
+        accessToken: String,
+        refreshToken: String
+    ) {
+        context.getSharedPreferences(
+            "pmerj_civil_session",
+            Context.MODE_PRIVATE
+        ).edit()
+            .putString("access", encrypt(accessToken))
+            .putString("refresh", encrypt(refreshToken))
+            .apply()
+    }
+
+    fun getCivilRefreshToken(context: Context): String? {
+        return try {
+            context.getSharedPreferences(
+                "pmerj_civil_session",
+                Context.MODE_PRIVATE
+            ).getString("refresh", null)?.let {
+                decrypt(it)
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun getCivilAccessToken(context: Context): String? {
+        return try {
+            context.getSharedPreferences(
+                "pmerj_civil_session",
+                Context.MODE_PRIVATE
+            ).getString("access", null)?.let {
+                decrypt(it)
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun clearCivil(context: Context) {
+        context.getSharedPreferences(
+            "pmerj_civil_session",
+            Context.MODE_PRIVATE
+        ).edit().clear().apply()
+    }
+
 }
