@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.data.*
 import kotlinx.coroutines.launch
+import com.reduto.pmerj.ui.chat.DenunciaChatScreen
+import androidx.activity.compose.BackHandler
 
 private val CorBlue = Color(0xFF007BFF)
 private val CorPanel = Color(0xFF101F35)
@@ -23,6 +25,12 @@ fun CorregedoriaScreen(policial: Policial) {
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    var chatAberto by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = chatAberto) {
+        chatAberto = false
+    }
 
     var denuncias by remember {
         mutableStateOf<List<Denuncia>>(emptyList())
@@ -197,6 +205,18 @@ fun CorregedoriaScreen(policial: Policial) {
 
     val detalhe = denuncias.firstOrNull {
         it.id == selecionadaId
+    }
+
+    if (chatAberto && detalhe != null) {
+        DenunciaChatScreen(
+            denuncia = detalhe,
+            civil = false,
+            onBack = {
+                chatAberto = false
+                reload++
+            }
+        )
+        return
     }
 
     if (detalhe == null) {
@@ -494,6 +514,38 @@ fun CorregedoriaScreen(policial: Policial) {
                 HorizontalDivider(
                     color = CorSilver.copy(alpha = 0.2f)
                 )
+
+                if (
+                    detalhe.responsavelId == policial.id &&
+                    "corregedoria.ver" in allowed &&
+                    "corregedoria.analisar" in allowed &&
+                    detalhe.situacao in listOf(
+                        "em_atendimento",
+                        "concluida",
+                        "arquivada"
+                    )
+                ) {
+                    Button(
+                        onClick = { chatAberto = true },
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CorBlue,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(
+                            if (detalhe.situacao == "em_atendimento")
+                                "Abrir conversa"
+                            else
+                                "Consultar histórico da conversa"
+                        )
+                    }
+
+                    HorizontalDivider(
+                        color = CorSilver.copy(alpha = 0.2f)
+                    )
+                }
 
                 Text(
                     "AÇÕES ADMINISTRATIVAS",

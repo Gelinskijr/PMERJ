@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.data.Denuncia
 import com.reduto.pmerj.data.DenunciaService
 import com.reduto.pmerj.data.SessionManager
+import com.reduto.pmerj.ui.chat.DenunciaChatScreen
+import androidx.activity.compose.BackHandler
 
 private val ListBlue = Color(0xFF007BFF)
 private val ListPanel = Color(0xFF101F35)
@@ -70,7 +72,22 @@ fun CivilMinhasDenunciasScreen() {
         loading = false
     }
 
+    var chatAberto by remember { mutableStateOf(false) }
+
     val detalhe = selecionada
+
+    BackHandler(enabled = chatAberto) {
+        chatAberto = false
+    }
+
+    if (chatAberto && detalhe != null) {
+        DenunciaChatScreen(
+            denuncia = detalhe,
+            civil = true,
+            onBack = { chatAberto = false }
+        )
+        return
+    }
 
     if (detalhe != null) {
 
@@ -84,6 +101,30 @@ fun CivilMinhasDenunciasScreen() {
         }
 
         CivilDenunciaDetalhes(detalhe)
+
+        if (detalhe.situacao in listOf(
+            "em_atendimento",
+            "concluida",
+            "arquivada"
+        )) {
+            Spacer(Modifier.height(12.dp))
+
+            Button(
+                onClick = { chatAberto = true },
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = ListBlue,
+                    contentColor = Color.White
+                )
+            ) {
+                Text(
+                    if (detalhe.situacao == "em_atendimento")
+                        "Abrir conversa"
+                    else
+                        "Consultar histórico da conversa"
+                )
+            }
+        }
 
     } else {
 
