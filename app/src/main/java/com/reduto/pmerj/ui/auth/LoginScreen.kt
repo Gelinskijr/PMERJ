@@ -26,6 +26,8 @@ import com.reduto.pmerj.data.AuthService
 import com.reduto.pmerj.ui.dashboard.DashboardScreen
 import com.reduto.pmerj.data.Policial
 import kotlinx.coroutines.launch
+import androidx.compose.ui.platform.LocalContext
+import com.reduto.pmerj.data.SessionManager
 
 @Composable
 fun LoginScreen() {
@@ -37,17 +39,82 @@ fun LoginScreen() {
     var loading by remember { mutableStateOf(false) }
     var policial by remember { mutableStateOf<Policial?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current.applicationContext
+    var restoring by remember { mutableStateOf(true) }
+    var loggingOut by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val refresh = SessionManager.getRefreshToken(context)
+
+            if (refresh != null) {
+                val result = AuthService.restoreSession(refresh)
+
+                val access = result.accessToken
+                val renewed = result.refreshToken
+
+                if (access != null && renewed != null) {
+                    SessionManager.save(context, access, renewed)
+                }
+
+                if (result.success) {
+                    policial = result.policial
+                } else {
+                    message = result.message
+                }
+            }
+        } catch (e: Exception) {
+            message = "Não foi possível recuperar a sessão."
+        } finally {
+            restoring = false
+        }
+    }
 
     val blue = Color(0xFF007BFF)
     val silver = Color(0xFFC0CCD9)
+
+    if (restoring || loggingOut) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF050D19)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                CircularProgressIndicator(color = blue)
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    if (loggingOut)
+                        "Encerrando sessão..."
+                    else
+                        "Verificando sessão...",
+                    color = silver
+                )
+            }
+        }
+        return
+    }
 
     if (policial != null) {
         DashboardScreen(
             policial = policial!!,
             onLogout = {
-                policial = null
-                password = ""
-                message = ""
+                loggingOut = true
+                scope.launch {
+                    try {
+                        val token = SessionManager.getAccessToken(context)
+                        val revoked = token != null && AuthService.logout(token)
+                        message = if (revoked) "" else
+                            "Sessão local encerrada. Revogação remota não confirmada."
+                    } finally {
+                        SessionManager.clear(context)
+                        policial = null
+                        password = ""
+                        loggingOut = false
+                    }
+                }""
             }
         )
         return
@@ -178,12 +245,25 @@ fun LoginScreen() {
                             val result = AuthService.login(email, password)
 
                             if (result.success) {
+                                val access = result.accessToken
+                                val refresh = result.refreshToken
+
+                                if (access != null && refresh != null) {
+                                    SessionManager.save(
+                                        context,
+                                        access,
+                                        refresh
+                                    )
+                                }
+
                                 policial = result.policial
                                 password = ""
                                 message = "Acesso autorizado."
                             } else {
                                 message = result.message
                             }
+                        } catch (e: Exception) {
+                            message = "Não foi possível salvar a sessão."
                         } finally {
                             loading = false
                         }

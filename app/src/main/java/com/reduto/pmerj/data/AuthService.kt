@@ -115,6 +115,112 @@ object AuthService {
         }
     }
 
+
+    suspend fun restoreSession(
+        refreshToken: String
+    ): AuthResult = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject()
+                .put("refresh_token", refreshToken)
+
+            val auth = request(
+                path = "/auth/v1/token?grant_type=refresh_token",
+                method = "POST",
+                body = payload.toString()
+            )
+
+            if (auth.first !in 200..299) {
+                return@withContext AuthResult(
+                    false,
+                    "Não foi possível renovar a sessão."
+                )
+            }
+
+            val session = JSONObject(auth.second)
+            val token = session.getString("access_token")
+            val refresh = session.getString("refresh_token")
+            val userId = session.getJSONObject("user")
+                .getString("id")
+
+            val profile = request(
+                path = "/rest/v1/efetivo?id=eq.$userId&select=*",
+                method = "GET",
+                token = token
+            )
+
+            if (profile.first !in 200..299) {
+                return@withContext AuthResult(
+                    false,
+                    "Falha ao consultar identidade funcional.",
+                    accessToken = token,
+                    refreshToken = refresh
+                )
+            }
+
+            val records = JSONArray(profile.second)
+
+            if (records.length() == 0) {
+                return@withContext AuthResult(
+                    false,
+                    "Acesso institucional não autorizado.",
+                    accessToken = token,
+                    refreshToken = refresh
+                )
+            }
+
+            val data = records.getJSONObject(0)
+
+            if (data.getString("situacao") != "ativo") {
+                return@withContext AuthResult(
+                    false,
+                    "Seu acesso institucional está suspenso.",
+                    accessToken = token,
+                    refreshToken = refresh
+                )
+            }
+
+            val policial = Policial(
+                id = data.getString("id"),
+                nome = data.getString("nome"),
+                rg = data.getString("rg"),
+                matricula = data.getString("matricula"),
+                patente = data.getString("patente"),
+                divisao = data.getString("divisao"),
+                permissao = data.getString("permissao"),
+                situacao = data.getString("situacao")
+            )
+
+            AuthResult(
+                success = true,
+                message = "Sessão restaurada.",
+                policial = policial,
+                accessToken = token,
+                refreshToken = refresh
+            )
+
+        } catch (e: Exception) {
+            AuthResult(
+                false,
+                "Falha ao restaurar a sessão."
+            )
+        }
+    }
+
+    suspend fun logout(
+        accessToken: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val response = request(
+                path = "/auth/v1/logout?scope=local",
+                method = "POST",
+                token = accessToken
+            )
+            response.first in 200..299
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     private fun request(
         path: String,
         method: String,
