@@ -31,6 +31,10 @@ fun AdminScreen(
         mutableStateOf<List<Permissao>>(emptyList())
     }
 
+    var podeGerenciarContas by remember {
+        mutableStateOf(false)
+    }
+
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf("") }
     var reload by remember { mutableStateOf(0) }
@@ -39,6 +43,7 @@ fun AdminScreen(
         loading = true
         error = ""
         permissions = emptyList()
+        podeGerenciarContas = false
 
         val token = SessionManager.getAccessToken(context)
 
@@ -49,6 +54,13 @@ fun AdminScreen(
 
             if (result.success) {
                 permissions = result.data.orEmpty()
+
+                val contasResult =
+                    AccountService.podeGerenciar(token)
+
+                podeGerenciarContas =
+                    contasResult.success &&
+                    contasResult.data == true
             } else {
                 error = result.message
             }
@@ -236,6 +248,18 @@ fun AdminScreen(
             Icons.Default.Gavel
         ) {
             onNavigate("admin_corregedoria")
+        }
+    }
+
+    if (podeGerenciarContas) {
+        visibleModules++
+
+        AdminOption(
+            "Central de Contas",
+            "Gerenciamento de cadastros e acessos",
+            Icons.Default.AdminPanelSettings
+        ) {
+            onNavigate("admin_contas")
         }
     }
 

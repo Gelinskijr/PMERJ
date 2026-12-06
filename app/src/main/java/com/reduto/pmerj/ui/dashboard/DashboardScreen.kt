@@ -159,10 +159,16 @@ fun DashboardScreen(
     }
 
     fun voltarModulo() {
-        module = if (module.startsWith("admin_")) {
-            "Comando-Geral"
-        } else {
-            ""
+        module = when {
+            module.startsWith("admin_contas_") -> {
+                "admin_contas"
+            }
+
+            module.startsWith("admin_") -> {
+                "Comando-Geral"
+            }
+
+            else -> ""
         }
     }
 
@@ -301,7 +307,13 @@ fun DashboardScreen(
 
             if (module.isNotEmpty()) {
 
-                if (module !in listOf("admin_efetivo", "Efetivo")) {
+                if (module !in listOf(
+                    "admin_efetivo",
+                    "Efetivo",
+                    "admin_contas_vinculadas",
+                    "admin_contas_arquivadas",
+                    "admin_contas_incompletas"
+                )) {
                     TextButton(onClick = { voltarModulo() }) {
                         Icon(Icons.Default.ArrowBack, null)
                         Spacer(Modifier.width(8.dp))
@@ -320,6 +332,31 @@ fun DashboardScreen(
 
                     "admin_efetivo", "Efetivo" -> {
                         EfetivoScreen(onExit = { voltarModulo() })
+                    }
+
+                    "admin_contas" -> {
+                        AccountManagementScreen(
+                            onNavigate = { module = it }
+                        )
+                    }
+
+                    "admin_contas_vinculadas" -> {
+                        LinkedAccountsScreen(
+                            policialAtualId = policial.id,
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "admin_contas_arquivadas" -> {
+                        ArchivedAccountsScreen(
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "admin_contas_incompletas" -> {
+                        IncompleteAccountsScreen(
+                            onBack = { voltarModulo() }
+                        )
                     }
 
                     "admin_patentes" -> {
