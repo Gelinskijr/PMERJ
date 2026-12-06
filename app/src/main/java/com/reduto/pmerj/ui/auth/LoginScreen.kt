@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.R
 import com.reduto.pmerj.data.AuthService
+import com.reduto.pmerj.ui.dashboard.DashboardScreen
 import com.reduto.pmerj.data.Policial
 import kotlinx.coroutines.launch
 
@@ -41,57 +42,14 @@ fun LoginScreen() {
     val silver = Color(0xFFC0CCD9)
 
     if (policial != null) {
-        val usuario = policial!!
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF050D19))
-                .systemBarsPadding()
-                .padding(28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Image(
-                painter = painterResource(R.drawable.pmerj_logo),
-                contentDescription = "Brasao PMERJ",
-                modifier = Modifier.size(140.dp)
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            Text(
-                "ACESSO AUTORIZADO",
-                color = Color(0xFF42D392),
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            Text(
-                "Bem-vindo, " + usuario.nome,
-                color = Color.White,
-                fontSize = 24.sp
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Text(usuario.patente, color = silver)
-            Text(usuario.divisao, color = silver)
-            Text(usuario.matricula, color = silver)
-
-            Spacer(Modifier.height(32.dp))
-
-            Button(onClick = {
+        DashboardScreen(
+            policial = policial!!,
+            onLogout = {
                 policial = null
                 password = ""
                 message = ""
-            }) {
-                Text("SAIR")
             }
-        }
-
+        )
         return
     }
 
