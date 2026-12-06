@@ -22,6 +22,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.R
+import com.reduto.pmerj.data.AuthService
+import com.reduto.pmerj.data.Policial
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen() {
@@ -30,9 +33,67 @@ fun LoginScreen() {
     var password by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var policial by remember { mutableStateOf<Policial?>(null) }
+    val scope = rememberCoroutineScope()
 
     val blue = Color(0xFF007BFF)
     val silver = Color(0xFFC0CCD9)
+
+    if (policial != null) {
+        val usuario = policial!!
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFF050D19))
+                .systemBarsPadding()
+                .padding(28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Image(
+                painter = painterResource(R.drawable.pmerj_logo),
+                contentDescription = "Brasao PMERJ",
+                modifier = Modifier.size(140.dp)
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            Text(
+                "ACESSO AUTORIZADO",
+                color = Color(0xFF42D392),
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+
+            Spacer(Modifier.height(20.dp))
+
+            Text(
+                "Bem-vindo, " + usuario.nome,
+                color = Color.White,
+                fontSize = 24.sp
+            )
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(usuario.patente, color = silver)
+            Text(usuario.divisao, color = silver)
+            Text(usuario.matricula, color = silver)
+
+            Spacer(Modifier.height(32.dp))
+
+            Button(onClick = {
+                policial = null
+                password = ""
+                message = ""
+            }) {
+                Text("SAIR")
+            }
+        }
+
+        return
+    }
 
     Column(
         modifier = Modifier
@@ -148,14 +209,30 @@ fun LoginScreen() {
 
         Button(
             onClick = {
-                message = if (
-                    email.isBlank() || password.isBlank()
-                ) {
-                    "Preencha todos os campos."
+                if (email.isBlank() || password.isBlank()) {
+                    message = "Preencha todos os campos."
                 } else {
-                    "Autenticação ainda não configurada."
+                    loading = true
+                    message = ""
+
+                    scope.launch {
+                        try {
+                            val result = AuthService.login(email, password)
+
+                            if (result.success) {
+                                policial = result.policial
+                                password = ""
+                                message = "Acesso autorizado."
+                            } else {
+                                message = result.message
+                            }
+                        } finally {
+                            loading = false
+                        }
+                    }
                 }
             },
+            enabled = !loading,
             colors = ButtonDefaults.buttonColors(
                 containerColor = blue,
                 contentColor = Color.White
@@ -165,11 +242,21 @@ fun LoginScreen() {
                 .fillMaxWidth()
                 .height(54.dp)
         ) {
-            Text(
-                text = "ACESSAR SISTEMA",
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            )
+            if (loading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp
+                )
+                Spacer(Modifier.width(12.dp))
+                Text("AUTENTICANDO...")
+            } else {
+                Text(
+                    text = "ACESSAR SISTEMA",
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp
+                )
+            }
         }
 
         if (message.isNotEmpty()) {
