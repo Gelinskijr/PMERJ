@@ -392,6 +392,3 @@ private fun situacaoCor(situacao: String): Color {
         else -> Color.Gray
     }
 }
-  else -> Color.Gray
-    }
-}
