@@ -214,19 +214,7 @@ fun DashboardScreen(
                     }
 
                     "admin_corregedoria" -> {
-                        Text(
-                            "Corregedoria",
-                            color = Color.White,
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Spacer(Modifier.height(16.dp))
-
-                        Text(
-                            "Sistema de denuncias em desenvolvimento.",
-                            color = Silver
-                        )
+                        CorregedoriaScreen(policial)
                     }
 
                     else -> {

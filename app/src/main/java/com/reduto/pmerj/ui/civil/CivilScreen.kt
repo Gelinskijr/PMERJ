@@ -125,10 +125,26 @@ fun CivilScreen(onExit: () -> Unit) {
 
                 Spacer(Modifier.height(16.dp))
 
-                Text(
-                    "Módulo em desenvolvimento.",
-                    color = Silver
-                )
+                when (module) {
+                    "Denunciar policial" -> {
+                        CivilDenunciaScreen(
+                            onFinish = {
+                                module = "Minhas denúncias"
+                            }
+                        )
+                    }
+
+                    "Minhas denúncias" -> {
+                        CivilMinhasDenunciasScreen()
+                    }
+
+                    else -> {
+                        Text(
+                            "Módulo em desenvolvimento.",
+                            color = Silver
+                        )
+                    }
+                }
 
             } else if (selected == 0 || selected == 1) {
 
