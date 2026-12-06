@@ -29,6 +29,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import com.reduto.pmerj.ui.admin.*
 import com.reduto.pmerj.ui.promotions.*
+import com.reduto.pmerj.ui.service.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 
@@ -161,6 +162,10 @@ fun DashboardScreen(
 
     fun voltarModulo() {
         module = when {
+            module.startsWith("servico_") -> {
+                module = "Servico"
+            }
+
             module.startsWith("promocoes_") -> {
                 "Promocoes"
             }
@@ -327,6 +332,46 @@ fun DashboardScreen(
                 }
 
                 when (module) {
+
+                    "Servico" -> {
+                        ServiceScreen(
+                            policial = policial,
+                            onNavigate = { module = it }
+                        )
+                    }
+
+                    "servico_historico",
+                    "notificacao_servico" -> {
+                        ServiceHistoryScreen(
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "servico_efetivo" -> {
+                        ActiveServiceScreen(
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "servico_ranking" -> {
+                        ServiceRankingScreen(
+                            policial = policial,
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "servico_admin" -> {
+                        ServiceAdminScreen(
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
+                    "servico_config" -> {
+                        ServiceConfigScreen(
+                            onBack = { voltarModulo() }
+                        )
+                    }
+
 
                     "Promocoes" -> {
                         PromotionScreen(
@@ -620,6 +665,12 @@ fun DashboardScreen(
                             aviso.referenciaTipo == "promocao"
                         ) {
                             module = "notificacao_promocao"
+
+                        } else if (
+                            !destino.isNullOrBlank() &&
+                            aviso.referenciaTipo == "servico"
+                        ) {
+                            module = "notificacao_servico"
                         }
                     }
                 )
