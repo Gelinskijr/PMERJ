@@ -44,6 +44,21 @@ fun DashboardScreen(
     var selected by remember { mutableStateOf(0) }
     var module by remember { mutableStateOf("") }
 
+    var denunciaDestino by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var chatDestino by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(module) {
+        if (module != "notificacao_corregedoria") {
+            denunciaDestino = null
+            chatDestino = false
+        }
+    }
+
     val context = LocalContext.current
     val notificationScope = rememberCoroutineScope()
 
@@ -321,6 +336,14 @@ fun DashboardScreen(
                         CorregedoriaScreen(policial)
                     }
 
+                    "notificacao_corregedoria" -> {
+                        CorregedoriaScreen(
+                            policial = policial,
+                            initialDenunciaId = denunciaDestino,
+                            initialChat = chatDestino
+                        )
+                    }
+
                     else -> {
                         Text(
                             module,
@@ -483,7 +506,25 @@ fun DashboardScreen(
 
                 NotificationScreen(
                     destinatarioId = policial.id,
-                    civil = false
+                    civil = false,
+                    onOpenNotification = { aviso ->
+
+                        val destino = aviso.referenciaId
+
+                        if (
+                            !destino.isNullOrBlank() &&
+                            aviso.referenciaTipo in listOf(
+                                "denuncia",
+                                "denuncia_chat"
+                            )
+                        ) {
+                            denunciaDestino = destino
+                            chatDestino =
+                                aviso.referenciaTipo == "denuncia_chat"
+
+                            module = "notificacao_corregedoria"
+                        }
+                    }
                 )
 
             } else {

@@ -21,12 +21,26 @@ private val CorPanel = Color(0xFF101F35)
 private val CorSilver = Color(0xFFC0CCD9)
 
 @Composable
-fun CorregedoriaScreen(policial: Policial) {
+fun CorregedoriaScreen(
+    policial: Policial,
+    initialDenunciaId: String? = null,
+    initialChat: Boolean = false
+) {
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var chatAberto by remember { mutableStateOf(false) }
+    var chatAberto by remember(initialDenunciaId, initialChat) {
+        mutableStateOf(false)
+    }
+
+    var abrirChatInicial by remember(initialDenunciaId, initialChat) {
+        mutableStateOf(initialChat)
+    }
+
+    var denunciaDireta by remember(initialDenunciaId) {
+        mutableStateOf<Denuncia?>(null)
+    }
 
     BackHandler(enabled = chatAberto) {
         chatAberto = false
@@ -40,8 +54,8 @@ fun CorregedoriaScreen(policial: Policial) {
         mutableStateOf<Set<String>>(emptySet())
     }
 
-    var selecionadaId by remember {
-        mutableStateOf<String?>(null)
+    var selecionadaId by remember(initialDenunciaId) {
+        mutableStateOf<String?>(initialDenunciaId)
     }
 
     var loading by remember { mutableStateOf(true) }
@@ -67,12 +81,13 @@ fun CorregedoriaScreen(policial: Policial) {
         "arquivada" to "Arquivadas"
     )
 
-    LaunchedEffect(policial.id, reload, pagina) {
+    LaunchedEffect(policial.id, reload, pagina, initialDenunciaId, initialChat) {
 
         loading = true
         erro = ""
         allowed = emptySet()
         denuncias = emptyList()
+        denunciaDireta = null
 
         val token = SessionManager.getAccessToken(context)
 
@@ -105,8 +120,53 @@ fun CorregedoriaScreen(policial: Policial) {
 
                     if (resultado.success) {
                         denuncias = resultado.data.orEmpty()
-                    } else {
+                    } else if (selecionadaId == null) {
                         erro = resultado.message
+                    }
+
+                    val destino = selecionadaId
+
+                    if (destino != null) {
+
+                        val uuid = runCatching {
+                            java.util.UUID.fromString(destino)
+                        }.getOrNull()
+
+                        if (uuid == null) {
+                            erro = "Identificador de procedimento inválido."
+                        } else {
+
+                            val consulta =
+                                DenunciaService.consultarDenuncia(
+                                    token,
+                                    uuid.toString()
+                                )
+
+                            val procedimento = consulta.data
+
+                            if (!consulta.success || procedimento == null) {
+                                erro = "Procedimento indisponível ou acesso não autorizado."
+                            } else {
+
+                                denunciaDireta = procedimento
+
+                                if (abrirChatInicial) {
+
+                                    abrirChatInicial = false
+
+                                    val acesso = ChatService.podeAcessar(
+                                        token,
+                                        procedimento.id
+                                    )
+
+                                    if (acesso.success && acesso.data == true) {
+                                        chatAberto = true
+                                    } else {
+                                        mensagem = "Conversa indisponível ou acesso não autorizado."
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -203,7 +263,9 @@ fun CorregedoriaScreen(policial: Policial) {
         Spacer(Modifier.height(12.dp))
     }
 
-    val detalhe = denuncias.firstOrNull {
+    val detalhe = denunciaDireta?.takeIf {
+        it.id == selecionadaId
+    } ?: denuncias.firstOrNull {
         it.id == selecionadaId
     }
 
@@ -429,7 +491,10 @@ fun CorregedoriaScreen(policial: Policial) {
             enabled = !busy,
             onClick = {
                 selecionadaId = null
-                parecer = ""
+                denunciaDireta = null
+                abrirChatInicial = false
+                reload++
+                parecer = """
                 mensagem = ""
             }
         ) {

@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.data.Denuncia
 import com.reduto.pmerj.data.DenunciaService
+import com.reduto.pmerj.data.ChatService
 import com.reduto.pmerj.data.SessionManager
 import com.reduto.pmerj.ui.chat.DenunciaChatScreen
 import androidx.activity.compose.BackHandler
@@ -22,9 +23,24 @@ private val ListPanel = Color(0xFF101F35)
 private val ListSilver = Color(0xFFC0CCD9)
 
 @Composable
-fun CivilMinhasDenunciasScreen() {
+fun CivilMinhasDenunciasScreen(
+    initialDenunciaId: String? = null,
+    initialChat: Boolean = false
+) {
 
     val context = LocalContext.current
+
+    var destinoInicial by remember(initialDenunciaId) {
+        mutableStateOf(initialDenunciaId)
+    }
+
+    var abrirChatInicial by remember(initialDenunciaId, initialChat) {
+        mutableStateOf(initialChat)
+    }
+
+    var chatAberto by remember(initialDenunciaId, initialChat) {
+        mutableStateOf(false)
+    }
 
     var denuncias by remember {
         mutableStateOf<List<Denuncia>>(emptyList())
@@ -39,7 +55,7 @@ fun CivilMinhasDenunciasScreen() {
     var reload by remember { mutableStateOf(0) }
     var pagina by remember { mutableStateOf(0) }
 
-    LaunchedEffect(reload, pagina) {
+    LaunchedEffect(reload, pagina, initialDenunciaId, initialChat) {
 
         loading = true
         mensagem = ""
@@ -52,6 +68,61 @@ fun CivilMinhasDenunciasScreen() {
             mensagem = "Sessão indisponível. Entre novamente."
 
         } else {
+
+            val destino = destinoInicial
+
+            if (destino != null) {
+
+                selecionada = null
+
+                val uuid = runCatching {
+                    java.util.UUID.fromString(destino)
+                }.getOrNull()
+
+                if (uuid == null) {
+
+                    mensagem = "Identificador de procedimento inválido."
+
+                } else {
+
+                    val consulta =
+                        DenunciaService.consultarDenuncia(
+                            token,
+                            uuid.toString()
+                        )
+
+                    val procedimento = consulta.data
+
+                    if (!consulta.success || procedimento == null) {
+
+                        mensagem = "Procedimento indisponível ou acesso não autorizado."
+
+                    } else {
+
+                        selecionada = procedimento
+                        destinoInicial = null
+
+                        if (abrirChatInicial) {
+
+                            abrirChatInicial = false
+
+                            val acesso = ChatService.podeAcessar(
+                                token,
+                                procedimento.id
+                            )
+
+                            if (acesso.success && acesso.data == true) {
+                                chatAberto = true
+                            } else {
+                                mensagem = "Conversa indisponível ou acesso não autorizado."
+                            }
+                        }
+                    }
+                }
+
+                loading = false
+                return@LaunchedEffect
+            }
 
             val resultado = DenunciaService.listarDenuncias(
                 token = token,
@@ -72,7 +143,7 @@ fun CivilMinhasDenunciasScreen() {
         loading = false
     }
 
-    var chatAberto by remember { mutableStateOf(false) }
+
 
     val detalhe = selecionada
 
@@ -98,6 +169,15 @@ fun CivilMinhasDenunciasScreen() {
             }
         ) {
             Text("Voltar aos protocolos", color = ListBlue)
+        }
+
+        if (mensagem.isNotEmpty()) {
+            Text(
+                mensagem,
+                color = Color(0xFFFF8585),
+                fontSize = 13.sp
+            )
+            Spacer(Modifier.height(12.dp))
         }
 
         CivilDenunciaDetalhes(detalhe)

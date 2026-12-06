@@ -42,6 +42,25 @@ fun CivilScreen(
     var selected by remember { mutableStateOf(0) }
     var module by remember { mutableStateOf("") }
 
+    var denunciaDestino by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    var chatDestino by remember {
+        mutableStateOf(false)
+    }
+
+    LaunchedEffect(module) {
+        if (module != "Procedimento") {
+            denunciaDestino = null
+            chatDestino = false
+        }
+    }
+
+    BackHandler(module == "Procedimento") {
+        module = "Notificações"
+    }
+
     val context = LocalContext.current
     val notificationScope = rememberCoroutineScope()
 
@@ -222,7 +241,12 @@ fun CivilScreen(
 
             if (module.isNotEmpty()) {
 
-                TextButton(onClick = { module = "" }) {
+                TextButton(onClick = {
+                    module = if (module == "Procedimento")
+                        "Notificações"
+                    else
+                        ""
+                }) {
                     Text("Voltar ao portal")
                 }
 
@@ -240,7 +264,26 @@ fun CivilScreen(
                     "Notificações" -> {
                         NotificationScreen(
                             destinatarioId = destinatarioId,
-                            civil = true
+                            civil = true,
+                            onOpenNotification = { aviso ->
+
+                                val destino = aviso.referenciaId
+
+                                if (
+                                    !destino.isNullOrBlank() &&
+                                    aviso.referenciaTipo in listOf(
+                                        "denuncia",
+                                        "denuncia_chat"
+                                    )
+                                ) {
+                                    denunciaDestino = destino
+
+                                    chatDestino =
+                                        aviso.referenciaTipo == "denuncia_chat"
+
+                                    module = "Procedimento"
+                                }
+                            }
                         )
                     }
 
@@ -254,6 +297,13 @@ fun CivilScreen(
 
                     "Minhas denúncias" -> {
                         CivilMinhasDenunciasScreen()
+                    }
+
+                    "Procedimento" -> {
+                        CivilMinhasDenunciasScreen(
+                            initialDenunciaId = denunciaDestino,
+                            initialChat = chatDestino
+                        )
                     }
 
                     else -> {
