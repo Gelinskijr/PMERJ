@@ -1,5 +1,6 @@
 package com.reduto.pmerj.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -26,7 +27,8 @@ object CivilAuthService {
 
                 try {
                     connection.requestMethod = "POST"
-                    connection.connectTimeout = 15000
+                    connection.instanceFollowRedirects = false
+            connection.connectTimeout = 15000
                     connection.readTimeout = 15000
 
                     connection.setRequestProperty(
@@ -71,7 +73,9 @@ object CivilAuthService {
                     connection.disconnect()
                 }
 
-            } catch (e: Exception) {
+            } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
                 CivilAuthResult(
                     false,
                     "Falha de comunicação com o sistema."
@@ -90,7 +94,8 @@ object CivilAuthService {
 
             try {
                 connection.requestMethod = "POST"
-                connection.connectTimeout = 15000
+                connection.instanceFollowRedirects = false
+            connection.connectTimeout = 15000
                 connection.readTimeout = 15000
 
                 connection.setRequestProperty(
@@ -148,6 +153,8 @@ object CivilAuthService {
                 connection.disconnect()
             }
 
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             CivilAuthResult(
                 false,

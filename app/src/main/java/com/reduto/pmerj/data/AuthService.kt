@@ -1,5 +1,6 @@
 package com.reduto.pmerj.data
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -107,6 +108,8 @@ object AuthService {
                 refreshToken = refresh
             )
 
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AuthResult(
                 false,
@@ -198,6 +201,8 @@ object AuthService {
                 refreshToken = refresh
             )
 
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             AuthResult(
                 false,
@@ -216,6 +221,8 @@ object AuthService {
                 token = accessToken
             )
             response.first in 200..299
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             false
         }
@@ -234,6 +241,7 @@ object AuthService {
 
         try {
             connection.requestMethod = method
+            connection.instanceFollowRedirects = false
             connection.connectTimeout = 15000
             connection.readTimeout = 15000
 
