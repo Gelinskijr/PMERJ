@@ -138,7 +138,7 @@ fun CivilDenunciaScreen(
                     Spacer(Modifier.height(8.dp))
 
                     Text(
-                        "Registre irregularidades cometidas por policiais dentro do Reduto Online.",
+                        "Registre irregularidades cometidas por policiais durante atividades de roleplay.",
                         color = FormSilver,
                         fontSize = 13.sp
                     )

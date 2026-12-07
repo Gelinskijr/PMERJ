@@ -92,7 +92,7 @@ fun AcademyCertificatesScreen(
             if (administrativo)
                 "Central de certificados"
             else "Meus certificados",
-            "Documentos oficiais de formação no Reduto Online."
+            "Documentos de formação institucional."
         )
 
         AcademyExamAction("Verificar autenticidade", !saving) {

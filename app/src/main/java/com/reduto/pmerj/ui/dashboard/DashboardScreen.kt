@@ -296,7 +296,7 @@ fun DashboardScreen(
                     )
 
                     Text(
-                        "Reduto Online",
+                        "Polícia Militar",
                         color = Silver,
                         fontSize = 12.sp
                     )
@@ -646,9 +646,7 @@ fun DashboardScreen(
                     "Servico" to Icons.Default.AccessTime,
                     "Ocorrencias" to Icons.Default.Assignment,
                     "Promocoes" to Icons.Default.MilitaryTech,
-                    "Academia" to Icons.Default.School,
-                    "Comunicados" to Icons.Default.Campaign,
-                    "Regulamentos" to Icons.Default.MenuBook
+                    "Academia" to Icons.Default.School
                 )
 
                 if (
@@ -799,7 +797,7 @@ fun DashboardScreen(
                         Spacer(Modifier.height(20.dp))
 
                         Text(
-                            "Reduto Online - Identificacao virtual",
+                            "Identificação funcional virtual",
                             fontSize = 10.sp,
                             color = Silver
                         )

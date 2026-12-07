@@ -189,113 +189,58 @@ fun LoginScreen() {
             .padding(horizontal = 24.dp)
             .alpha(entrance.value)
     ) {
-        Spacer(Modifier.height(24.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                "REDUTO ONLINE",
-                color = Noir.Secondary,
-                fontSize = 10.sp,
-                letterSpacing = 2.sp
-            )
-
-            Spacer(Modifier.weight(1f))
-
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .border(1.dp, Noir.Border, RoundedCornerShape(50))
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .size(6.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Noir.Success)
-                )
-                Spacer(Modifier.width(7.dp))
-                Text(
-                    "PORTAL",
-                    color = Noir.Secondary,
-                    fontSize = 9.sp,
-                    letterSpacing = 1.sp
-                )
-            }
-        }
-
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(18.dp))
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(210.dp)
-                .clip(RoundedCornerShape(28.dp))
+                .height(160.dp)
+                .clip(RoundedCornerShape(24.dp))
                 .background(
                     Brush.radialGradient(
                         listOf(Noir.Elevated, Noir.Background)
                     )
                 )
-                .border(1.dp, Noir.Border, RoundedCornerShape(28.dp))
-                .padding(22.dp)
+                .border(1.dp, Noir.Border, RoundedCornerShape(24.dp))
         ) {
-            Text(
-                "01 / 1809",
-                color = Noir.Muted,
-                fontSize = 10.sp,
-                letterSpacing = 2.sp
-            )
-
             Image(
                 painter = painterResource(R.drawable.pmerj_logo),
                 contentDescription = "Brasão PMERJ",
                 modifier = Modifier
-                    .size(145.dp)
+                    .size(138.dp)
                     .align(Alignment.Center)
-            )
-
-            Text(
-                "PMERJ",
-                color = Noir.Secondary,
-                fontSize = 10.sp,
-                letterSpacing = 4.sp,
-                modifier = Modifier.align(Alignment.BottomEnd)
             )
         }
 
-        Spacer(Modifier.height(30.dp))
+        Spacer(Modifier.height(18.dp))
 
         Text(
             "IDENTIDADE FUNCIONAL",
-            color = Noir.Muted,
+            color = Noir.Secondary,
             fontSize = 10.sp,
             letterSpacing = 2.sp
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
 
         Text(
-            "Acesso\\ninstitucional.",
-            fontSize = 38.sp,
-            lineHeight = 42.sp,
+            "Acesso institucional.",
+            fontSize = 30.sp,
+            lineHeight = 34.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-1.5).sp,
+            letterSpacing = (-1).sp,
             color = Noir.Primary
         )
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
 
         Text(
-            "Identifique-se para acessar sua central operacional.",
+            "Entre na sua central operacional.",
             color = Noir.Secondary,
-            fontSize = 13.sp,
-            lineHeight = 20.sp
+            fontSize = 13.sp
         )
 
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(20.dp))
 
         OutlinedTextField(
             value = email,
@@ -315,7 +260,7 @@ fun LoginScreen() {
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
 
         OutlinedTextField(
             value = password,
@@ -353,7 +298,7 @@ fun LoginScreen() {
             modifier = Modifier.fillMaxWidth()
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
 
         Button(
             onClick = {
@@ -401,7 +346,7 @@ fun LoginScreen() {
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(52.dp)
         ) {
             if (loading) {
                 CircularProgressIndicator(
@@ -415,16 +360,16 @@ fun LoginScreen() {
                 Text(
                     text = "Acessar plataforma",
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.3.sp
                 )
             }
         }
 
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
 
         Text(
-            text = "ACESSO AO CIDADÃO",
+            text = "PORTAL DO CIDADÃO",
             color = silver,
             fontSize = 13.sp
         )
@@ -480,7 +425,7 @@ fun LoginScreen() {
             shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(58.dp)
+                .height(52.dp)
         ) {
             if (civilLoading) {
                 CircularProgressIndicator(
@@ -498,7 +443,7 @@ fun LoginScreen() {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Acessar portal civil",
+                    "Entrar como cidadão",
                     color = blue,
                     fontWeight = FontWeight.Bold
                 )
@@ -514,35 +459,29 @@ fun LoginScreen() {
             )
         }
 
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(20.dp))
 
         HorizontalDivider(
-            color = Color(0xFF20334D)
+            color = Noir.Border
         )
 
         Spacer(Modifier.height(20.dp))
 
         Text(
-            text = "AMBIENTE DE ACESSO RESTRITO",
+            text = "PMERJ / VERSÃO 1.0.0",
             fontSize = 10.sp,
             letterSpacing = 1.5.sp,
-            color = silver
+            color = Noir.Secondary
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
 
         Text(
-            text = "Reduto Online",
-            fontSize = 11.sp,
-            color = Color.Gray
-        )
-
-        Text(
-            text = "Versão 1.0.0",
+            text = "Ambiente fictício de roleplay.",
             fontSize = 10.sp,
-            color = Color.Gray
+            color = Noir.Secondary
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
     }
 }

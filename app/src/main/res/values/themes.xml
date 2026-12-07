@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.PMERJ" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#050D19</item>
-        <item name="android:statusBarColor">#050D19</item>
-        <item name="android:navigationBarColor">#050D19</item>
-        <item name="android:colorAccent">#007BFF</item>
+        <item name="android:windowBackground">#080809</item>
+        <item name="android:statusBarColor">#080809</item>
+        <item name="android:navigationBarColor">#080809</item>
+        <item name="android:colorAccent">#F4F4F5</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

@@ -118,7 +118,7 @@ fun SplashScreen() {
             Spacer(Modifier.width(8.dp))
 
             Text(
-                "REDUTO ONLINE",
+                "PMERJ",
                 color = Noir.Secondary,
                 fontSize = 10.sp,
                 letterSpacing = 3.sp

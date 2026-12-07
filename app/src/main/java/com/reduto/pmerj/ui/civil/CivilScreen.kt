@@ -326,7 +326,7 @@ fun CivilScreen(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    "Aproxime-se da corporação e acompanhe nossas atividades no Reduto Online.",
+                    "Aproxime-se da corporação e acompanhe nossas atividades na corporação.",
                     color = Silver,
                     fontSize = 14.sp
                 )
@@ -397,21 +397,6 @@ fun CivilScreen(
 
                 Spacer(Modifier.height(12.dp))
 
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CivilCard(
-                        "Notícias",
-                        "Ações da corporação",
-                        Icons.Default.Article,
-                        Modifier.weight(1f)
-                    ) { module = "Notícias" }
-
-                    CivilCard(
-                        "Comunicados",
-                        "Informações públicas",
-                        Icons.Default.Campaign,
-                        Modifier.weight(1f)
-                    ) { module = "Comunicados públicos" }
-                }
 
                 Spacer(Modifier.height(12.dp))
 
@@ -459,7 +444,7 @@ fun CivilScreen(
                 Spacer(Modifier.height(16.dp))
 
                 Text(
-                    "Polícia Militar do Estado do Rio de Janeiro — Reduto Online.",
+                    "Polícia Militar do Estado do Rio de Janeiro.",
                     color = Silver
                 )
 
@@ -474,7 +459,7 @@ fun CivilScreen(
                 Spacer(Modifier.height(24.dp))
 
                 Text(
-                    "Aplicativo destinado ao universo fictício de roleplay do Reduto Online, sem vínculo com órgãos públicos reais.",
+                    "Aplicativo destinado ao universo fictício de roleplay, sem vínculo com órgãos públicos reais.",
                     color = Silver,
                     fontSize = 12.sp
                 )
