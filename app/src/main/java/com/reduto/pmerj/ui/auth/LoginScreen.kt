@@ -7,6 +7,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.*
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -39,6 +40,21 @@ import com.reduto.pmerj.data.CivilAuthService
 import com.reduto.pmerj.ui.civil.CivilScreen
 import androidx.compose.ui.platform.LocalContext
 import com.reduto.pmerj.data.SessionManager
+
+private fun Modifier.noirEntrance(
+    elapsed: Float,
+    delay: Float,
+    duration: Float = 550f,
+    distance: Float = 16f
+): Modifier = graphicsLayer {
+    val fraction = ((elapsed - delay) / duration)
+        .coerceIn(0f, 1f)
+
+    val eased = FastOutSlowInEasing.transform(fraction)
+
+    alpha = eased
+    translationY = ((1f - eased) * distance).dp.toPx()
+}
 
 @Composable
 fun LoginScreen() {
@@ -173,10 +189,17 @@ fun LoginScreen() {
         return
     }
 
-    val entrance = remember { Animatable(0f) }
+    var entrance by remember { mutableStateOf(0f) }
 
     LaunchedEffect(Unit) {
-        entrance.animateTo(1f, tween(700))
+        val start = withFrameNanos { it }
+
+        while (entrance < 1300f) {
+            withFrameNanos { frame ->
+                entrance = ((frame - start) / 1_000_000f)
+                    .coerceAtMost(1300f)
+            }
+        }
     }
 
     Column(
@@ -187,7 +210,7 @@ fun LoginScreen() {
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
-            .alpha(entrance.value)
+
     ) {
         Spacer(Modifier.height(18.dp))
 
@@ -195,6 +218,7 @@ fun LoginScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(160.dp)
+                .noirEntrance(entrance, 0f, 750f, 12f)
                 .clip(RoundedCornerShape(24.dp))
                 .background(
                     Brush.radialGradient(
@@ -216,6 +240,9 @@ fun LoginScreen() {
 
         Text(
             "IDENTIDADE FUNCIONAL",
+            modifier = Modifier.noirEntrance(
+                entrance, 120f, 600f
+            ),
             color = Noir.Secondary,
             fontSize = 10.sp,
             letterSpacing = 2.sp
@@ -225,6 +252,9 @@ fun LoginScreen() {
 
         Text(
             "Acesso institucional.",
+            modifier = Modifier.noirEntrance(
+                entrance, 220f, 600f
+            ),
             fontSize = 30.sp,
             lineHeight = 34.sp,
             fontWeight = FontWeight.SemiBold,
@@ -236,6 +266,9 @@ fun LoginScreen() {
 
         Text(
             "Entre na sua central operacional.",
+            modifier = Modifier.noirEntrance(
+                entrance, 270f, 550f
+            ),
             color = Noir.Secondary,
             fontSize = 13.sp
         )
@@ -257,7 +290,9 @@ fun LoginScreen() {
                 focusedBorderColor = Noir.Secondary,
                 unfocusedBorderColor = Noir.Border
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .noirEntrance(entrance, 340f)
         )
 
         Spacer(Modifier.height(10.dp))
@@ -295,7 +330,9 @@ fun LoginScreen() {
                 focusedBorderColor = Noir.Secondary,
                 unfocusedBorderColor = Noir.Border
             ),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .noirEntrance(entrance, 440f)
         )
 
         Spacer(Modifier.height(18.dp))
@@ -347,6 +384,7 @@ fun LoginScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
+                .noirEntrance(entrance, 540f)
         ) {
             if (loading) {
                 CircularProgressIndicator(
@@ -370,6 +408,9 @@ fun LoginScreen() {
 
         Text(
             text = "PORTAL DO CIDADÃO",
+            modifier = Modifier.noirEntrance(
+                entrance, 640f
+            ),
             color = silver,
             fontSize = 13.sp
         )
@@ -426,6 +467,7 @@ fun LoginScreen() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
+                .noirEntrance(entrance, 640f)
         ) {
             if (civilLoading) {
                 CircularProgressIndicator(
@@ -462,6 +504,9 @@ fun LoginScreen() {
         Spacer(Modifier.height(20.dp))
 
         HorizontalDivider(
+            modifier = Modifier.noirEntrance(
+                entrance, 780f, 520f
+            ),
             color = Noir.Border
         )
 
@@ -469,6 +514,9 @@ fun LoginScreen() {
 
         Text(
             text = "PMERJ / VERSÃO 1.0.0",
+            modifier = Modifier.noirEntrance(
+                entrance, 780f, 520f
+            ),
             fontSize = 10.sp,
             letterSpacing = 1.5.sp,
             color = Noir.Secondary
@@ -478,6 +526,9 @@ fun LoginScreen() {
 
         Text(
             text = "Ambiente fictício de roleplay.",
+            modifier = Modifier.noirEntrance(
+                entrance, 780f, 520f
+            ),
             fontSize = 10.sp,
             color = Noir.Secondary
         )
