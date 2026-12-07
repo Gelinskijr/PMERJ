@@ -1,6 +1,12 @@
 package com.reduto.pmerj.ui.auth
 
+import com.reduto.pmerj.ui.theme.Noir
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.animation.core.*
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,6 +32,9 @@ import com.reduto.pmerj.data.AuthService
 import com.reduto.pmerj.ui.dashboard.DashboardScreen
 import com.reduto.pmerj.data.Policial
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import com.reduto.pmerj.data.SessionRenewal
 import com.reduto.pmerj.data.CivilAuthService
 import com.reduto.pmerj.ui.civil.CivilScreen
 import androidx.compose.ui.platform.LocalContext
@@ -75,14 +84,41 @@ fun LoginScreen() {
         }
     }
 
-    val blue = Color(0xFF007BFF)
-    val silver = Color(0xFFC0CCD9)
+
+    LaunchedEffect(policial?.id, civil, civilId, loggingOut) {
+        if (loggingOut) return@LaunchedEffect
+
+        val policeId = policial?.id
+        val citizenId = civilId
+
+        while (isActive) {
+            if (civil && citizenId.isNotBlank()) {
+                SessionRenewal.renewCivil(context)
+            } else if (policeId != null) {
+                val result = SessionRenewal.renewPolice(context)
+
+                if (result?.success == true &&
+                    result.policial?.id == policeId &&
+                    !loggingOut
+                ) {
+                    policial = result.policial
+                }
+            } else {
+                break
+            }
+
+            delay(30000L)
+        }
+    }
+
+    val blue = Noir.Primary
+    val silver = Noir.Secondary
 
     if (restoring || loggingOut) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0xFF050D19)),
+                .background(Noir.Background),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -137,71 +173,129 @@ fun LoginScreen() {
         return
     }
 
+    val entrance = remember { Animatable(0f) }
+
+    LaunchedEffect(Unit) {
+        entrance.animateTo(1f, tween(700))
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(0xFF102B50),
-                        Color(0xFF050D19),
-                        Color(0xFF050D19)
-                    )
-                )
-            )
+            .background(Noir.Background)
             .systemBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
-            .padding(28.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 24.dp)
+            .alpha(entrance.value)
     ) {
+        Spacer(Modifier.height(24.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "REDUTO ONLINE",
+                color = Noir.Secondary,
+                fontSize = 10.sp,
+                letterSpacing = 2.sp
+            )
+
+            Spacer(Modifier.weight(1f))
+
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .border(1.dp, Noir.Border, RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(6.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Noir.Success)
+                )
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    "PORTAL",
+                    color = Noir.Secondary,
+                    fontSize = 9.sp,
+                    letterSpacing = 1.sp
+                )
+            }
+        }
 
         Spacer(Modifier.height(32.dp))
 
-        Image(
-            painter = painterResource(R.drawable.pmerj_logo),
-            contentDescription = "Brasão PMERJ",
-            modifier = Modifier.size(160.dp)
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(210.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.radialGradient(
+                        listOf(Noir.Elevated, Noir.Background)
+                    )
+                )
+                .border(1.dp, Noir.Border, RoundedCornerShape(28.dp))
+                .padding(22.dp)
+        ) {
+            Text(
+                "01 / 1809",
+                color = Noir.Muted,
+                fontSize = 10.sp,
+                letterSpacing = 2.sp
+            )
 
-        Spacer(Modifier.height(16.dp))
+            Image(
+                painter = painterResource(R.drawable.pmerj_logo),
+                contentDescription = "Brasão PMERJ",
+                modifier = Modifier
+                    .size(145.dp)
+                    .align(Alignment.Center)
+            )
+
+            Text(
+                "PMERJ",
+                color = Noir.Secondary,
+                fontSize = 10.sp,
+                letterSpacing = 4.sp,
+                modifier = Modifier.align(Alignment.BottomEnd)
+            )
+        }
+
+        Spacer(Modifier.height(30.dp))
 
         Text(
-            text = "PMERJ",
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 5.sp,
-            color = Color.White
-        )
-
-        Text(
-            text = "SISTEMA INTEGRADO DE GESTÃO POLICIAL",
+            "IDENTIDADE FUNCIONAL",
+            color = Noir.Muted,
             fontSize = 10.sp,
-            letterSpacing = 1.sp,
-            color = silver,
-            textAlign = TextAlign.Center
+            letterSpacing = 2.sp
         )
 
-        Spacer(Modifier.height(40.dp))
+        Spacer(Modifier.height(10.dp))
 
         Text(
-            text = "Acesso Institucional",
-            fontSize = 24.sp,
+            "Acesso\\ninstitucional.",
+            fontSize = 38.sp,
+            lineHeight = 42.sp,
             fontWeight = FontWeight.SemiBold,
-            color = Color.White,
-            modifier = Modifier.fillMaxWidth()
+            letterSpacing = (-1.5).sp,
+            color = Noir.Primary
         )
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text(
-            text = "Informe suas credenciais para continuar.",
+            "Identifique-se para acessar sua central operacional.",
+            color = Noir.Secondary,
             fontSize = 13.sp,
-            color = silver,
-            modifier = Modifier.fillMaxWidth()
+            lineHeight = 20.sp
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(26.dp))
 
         OutlinedTextField(
             value = email,
@@ -211,7 +305,13 @@ fun LoginScreen() {
                 Icon(Icons.Default.Person, null)
             },
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Noir.Elevated,
+                unfocusedContainerColor = Noir.Surface,
+                focusedBorderColor = Noir.Secondary,
+                unfocusedBorderColor = Noir.Border
+            ),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -243,7 +343,13 @@ fun LoginScreen() {
                 else
                     PasswordVisualTransformation(),
             singleLine = true,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Noir.Elevated,
+                unfocusedContainerColor = Noir.Surface,
+                focusedBorderColor = Noir.Secondary,
+                unfocusedBorderColor = Noir.Border
+            ),
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -289,25 +395,25 @@ fun LoginScreen() {
             },
             enabled = !loading && !civilLoading,
             colors = ButtonDefaults.buttonColors(
-                containerColor = blue,
-                contentColor = Color.White
+                containerColor = Noir.Primary,
+                contentColor = Noir.Background
             ),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
+                .height(58.dp)
         ) {
             if (loading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(24.dp),
-                    color = Color.White,
+                    color = Noir.Background,
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(12.dp))
                 Text("AUTENTICANDO...")
             } else {
                 Text(
-                    text = "ACESSAR SISTEMA",
+                    text = "Acessar plataforma",
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp
                 )
@@ -318,7 +424,7 @@ fun LoginScreen() {
         Spacer(Modifier.height(24.dp))
 
         Text(
-            text = "Não faz parte da corporação?",
+            text = "ACESSO AO CIDADÃO",
             color = silver,
             fontSize = 13.sp
         )
@@ -371,10 +477,10 @@ fun LoginScreen() {
                 }
             },
             enabled = !loading && !civilLoading,
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(54.dp)
+                .height(58.dp)
         ) {
             if (civilLoading) {
                 CircularProgressIndicator(
@@ -392,7 +498,7 @@ fun LoginScreen() {
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "ENTRAR COMO CIVIL",
+                    "Acessar portal civil",
                     color = blue,
                     fontWeight = FontWeight.Bold
                 )

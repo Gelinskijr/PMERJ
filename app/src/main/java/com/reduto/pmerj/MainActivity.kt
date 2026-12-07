@@ -8,40 +8,31 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.ui.auth.LoginScreen
+import com.reduto.pmerj.ui.theme.Noir
+import com.reduto.pmerj.ui.theme.NoirTheme
 import kotlinx.coroutines.delay
-
-private val Navy = Color(0xFF050D19)
-private val Blue = Color(0xFF007BFF)
-private val Silver = Color(0xFFC0CCD9)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Blue,
-                    background = Navy,
-                    surface = Navy,
-                    onBackground = Color.White,
-                    onSurface = Color.White
-                )
-            ) {
+            NoirTheme {
                 PMERJApp()
             }
         }
@@ -53,34 +44,49 @@ fun PMERJApp() {
     var loading by remember { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
-        delay(3500)
+        delay(3200)
         loading = false
     }
 
     Crossfade(
         targetState = loading,
-        animationSpec = tween(600),
-        label = "screen"
+        animationSpec = tween(650),
+        label = "NoirTransition"
     ) { splash ->
-        if (splash) {
-            SplashScreen()
-        } else {
-            LoginScreen()
-        }
+        if (splash) SplashScreen()
+        else LoginScreen()
     }
 }
 
 @Composable
 fun SplashScreen() {
     val opacity = remember { Animatable(0f) }
-    val scale = remember { Animatable(0.75f) }
+    val scale = remember { Animatable(0.88f) }
+    val progress = remember { Animatable(0f) }
+    val textOpacity = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        opacity.animateTo(1f, tween(900))
+        opacity.animateTo(1f, tween(1100))
     }
 
     LaunchedEffect(Unit) {
-        scale.animateTo(1f, tween(1200))
+        scale.animateTo(
+            1f,
+            tween(1800, easing = FastOutSlowInEasing)
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        delay(500)
+        textOpacity.animateTo(1f, tween(900))
+    }
+
+    LaunchedEffect(Unit) {
+        delay(350)
+        progress.animateTo(
+            1f,
+            tween(2650, easing = LinearEasing)
+        )
     }
 
     Box(
@@ -89,93 +95,123 @@ fun SplashScreen() {
             .background(
                 Brush.radialGradient(
                     listOf(
-                        Color(0xFF123E70),
-                        Navy,
+                        Color(0xFF242428),
+                        Noir.Background,
                         Color.Black
                     )
                 )
             )
-            .systemBarsPadding(),
-        contentAlignment = Alignment.Center
+            .systemBarsPadding()
+            .padding(28.dp)
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier
+                    .size(6.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Noir.Primary)
+            )
+
+            Spacer(Modifier.width(8.dp))
+
+            Text(
+                "REDUTO ONLINE",
+                color = Noir.Secondary,
+                fontSize = 10.sp,
+                letterSpacing = 3.sp
+            )
+        }
+
         Column(
             modifier = Modifier
-                .alpha(opacity.value)
-                .padding(24.dp),
+                .align(Alignment.Center)
+                .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
                 painter = painterResource(R.drawable.pmerj_logo),
                 contentDescription = "Brasão PMERJ",
                 modifier = Modifier
-                    .size(210.dp)
+                    .size(175.dp)
                     .scale(scale.value)
+                    .alpha(opacity.value)
             )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(26.dp))
 
-            Text(
-                text = "PMERJ",
-                color = Color.White,
-                fontSize = 38.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 5.sp
-            )
+            Column(
+                modifier = Modifier.alpha(textOpacity.value),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "PMERJ",
+                    color = Noir.Primary,
+                    fontSize = 42.sp,
+                    fontWeight = FontWeight.Light,
+                    letterSpacing = 9.sp
+                )
 
-            Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
 
-            Text(
-                text = "SISTEMA INTEGRADO DE GESTÃO POLICIAL",
-                color = Silver,
-                fontSize = 11.sp,
-                letterSpacing = 1.sp,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Text(
-                text = "Reduto Online",
-                color = Blue,
-                fontSize = 13.sp
-            )
-
-            Spacer(Modifier.height(40.dp))
-
-            CircularProgressIndicator(
-                modifier = Modifier.size(28.dp),
-                color = Blue,
-                strokeWidth = 2.dp
-            )
-
-            Spacer(Modifier.height(16.dp))
-
-            Text(
-                text = "Inicializando sistema...",
-                color = Silver,
-                fontSize = 12.sp
-            )
+                Text(
+                    "GESTÃO POLICIAL INTEGRADA",
+                    color = Noir.Secondary,
+                    fontSize = 9.sp,
+                    letterSpacing = 2.sp
+                )
+            }
         }
 
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth()
+                .alpha(textOpacity.value)
         ) {
-            Text(
-                text = "DISCIPLINA • HONRA • LEALDADE",
-                color = Silver,
-                fontSize = 10.sp,
-                letterSpacing = 1.sp
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    "INICIALIZANDO",
+                    color = Noir.Secondary,
+                    fontSize = 9.sp,
+                    letterSpacing = 2.sp
+                )
 
-            Spacer(Modifier.height(8.dp))
+                Text(
+                    "${(progress.value * 100).toInt()}%",
+                    color = Noir.Primary,
+                    fontSize = 11.sp
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(Noir.Border)
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(progress.value)
+                        .fillMaxHeight()
+                        .background(Noir.Primary)
+                )
+            }
+
+            Spacer(Modifier.height(24.dp))
 
             Text(
-                text = "VERSÃO 1.0.0",
-                color = Color.Gray,
-                fontSize = 10.sp
+                "DISCIPLINA / HONRA / LEALDADE",
+                color = Noir.Muted,
+                fontSize = 9.sp,
+                letterSpacing = 1.5.sp
             )
         }
     }
