@@ -3,7 +3,6 @@ package com.reduto.pmerj
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,7 +27,6 @@ import androidx.compose.ui.unit.sp
 import com.reduto.pmerj.ui.auth.LoginScreen
 import com.reduto.pmerj.ui.theme.Noir
 import com.reduto.pmerj.ui.theme.NoirTheme
-import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,111 +40,99 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun noirTween(
+    time: Float,
+    duration: Float,
+    from: Float = 0f,
+    to: Float = 1f,
+    delay: Float = 0f,
+    easing: Easing = FastOutSlowInEasing
+): Float {
+    val fraction = ((time - delay) / duration)
+        .coerceIn(0f, 1f)
+    return from + (to - from) * easing.transform(fraction)
+}
+
+private fun noirPulse(
+    time: Float,
+    duration: Float,
+    from: Float,
+    to: Float
+): Float {
+    val phase = (time % (duration * 2f)) / duration
+    val fraction = if (phase <= 1f) phase else 2f - phase
+    return from + (to - from) *
+        FastOutSlowInEasing.transform(fraction)
+}
+
 @Composable
 fun PMERJApp() {
-    var loading by remember { mutableStateOf(true) }
+    var elapsed by remember { mutableStateOf(0f) }
 
     LaunchedEffect(Unit) {
-        delay(3200)
-        loading = false
+        val start = withFrameNanos { it }
+
+        while (elapsed < 3850f) {
+            withFrameNanos { frame ->
+                elapsed = ((frame - start) / 1_000_000f)
+                    .coerceAtMost(3850f)
+            }
+        }
     }
 
-    Crossfade(
-        targetState = loading,
-        animationSpec = tween(650),
-        label = "NoirTransition"
-    ) { splash ->
-        if (splash) SplashScreen()
-        else LoginScreen()
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (elapsed >= 3200f) {
+            LoginScreen()
+        }
+
+        if (elapsed < 3850f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = noirTween(
+                            elapsed, 650f,
+                            from = 1f,
+                            to = 0f,
+                            delay = 3200f
+                        )
+                    }
+            ) {
+                SplashScreen(elapsed)
+            }
+        }
     }
 }
 
 @Composable
-fun SplashScreen() {
-    val opacity = remember { Animatable(0f) }
-    val scale = remember { Animatable(0.88f) }
-    val progress = remember { Animatable(0f) }
-    val textOpacity = remember { Animatable(0f) }
-    val crestBlur = remember { Animatable(12f) }
-    val textOffset = remember { Animatable(18f) }
-    val headerOpacity = remember { Animatable(0f) }
-
-    val motion = rememberInfiniteTransition(
-        label = "NoirMotion"
+fun SplashScreen(elapsed: Float) {
+    val opacity = noirTween(elapsed, 1100f)
+    val scale = noirTween(elapsed, 1800f, 0.88f, 1f)
+    val progress = noirTween(
+        elapsed, 2650f,
+        delay = 350f,
+        easing = LinearEasing
     )
-
-    val glow by motion.animateFloat(
-        initialValue = 0.15f,
-        targetValue = 0.40f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "AmbientGlow"
+    val textOpacity = noirTween(
+        elapsed, 900f, delay = 500f
     )
-
-    val pulse by motion.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "StatusPulse"
+    val crestBlur = noirTween(
+        elapsed, 1400f, 12f, 0f
     )
-
-    val shimmer by motion.animateFloat(
-        initialValue = -0.4f,
-        targetValue = 1.4f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "LoadingShimmer"
+    val textOffset = noirTween(
+        elapsed, 1000f, 18f, 0f,
+        delay = 500f
     )
+    val headerOpacity = noirTween(elapsed, 800f)
 
-    LaunchedEffect(Unit) {
-        crestBlur.animateTo(
-            0f,
-            tween(1400, easing = FastOutSlowInEasing)
-        )
-    }
-
-    LaunchedEffect(Unit) {
-        delay(500)
-        textOffset.animateTo(
-            0f,
-            tween(1000, easing = FastOutSlowInEasing)
-        )
-    }
-
-    LaunchedEffect(Unit) {
-        headerOpacity.animateTo(1f, tween(800))
-    }
-
-    LaunchedEffect(Unit) {
-        opacity.animateTo(1f, tween(1100))
-    }
-
-    LaunchedEffect(Unit) {
-        scale.animateTo(
-            1f,
-            tween(1800, easing = FastOutSlowInEasing)
-        )
-    }
-
-    LaunchedEffect(Unit) {
-        delay(500)
-        textOpacity.animateTo(1f, tween(900))
-    }
-
-    LaunchedEffect(Unit) {
-        delay(350)
-        progress.animateTo(
-            1f,
-            tween(2650, easing = LinearEasing)
-        )
-    }
+    val glow = noirPulse(
+        elapsed, 1600f, 0.15f, 0.40f
+    )
+    val pulse = noirPulse(
+        elapsed, 900f, 0.4f, 1f
+    )
+    val shimmer = -0.4f +
+        ((elapsed % 1400f) / 1400f) * 1.8f
 
     Box(
         modifier = Modifier
@@ -166,7 +152,7 @@ fun SplashScreen() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .alpha(headerOpacity.value),
+                .alpha(headerOpacity),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -200,7 +186,7 @@ fun SplashScreen() {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .alpha(opacity.value)
+                        .alpha(opacity)
                         .background(
                             Brush.radialGradient(
                                 colors = listOf(
@@ -216,9 +202,9 @@ fun SplashScreen() {
                     contentDescription = "Brasão PMERJ",
                     modifier = Modifier
                         .size(175.dp)
-                        .scale(scale.value)
-                        .alpha(opacity.value)
-                        .blur(crestBlur.value.dp)
+                        .scale(scale)
+                        .alpha(opacity)
+                        .blur(crestBlur.dp)
                 )
             }
 
@@ -226,9 +212,9 @@ fun SplashScreen() {
 
             Column(
                 modifier = Modifier
-                    .alpha(textOpacity.value)
+                    .alpha(textOpacity)
                     .graphicsLayer {
-                        translationY = textOffset.value.dp.toPx()
+                        translationY = textOffset.dp.toPx()
                     },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -255,7 +241,7 @@ fun SplashScreen() {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .alpha(textOpacity.value)
+                .alpha(textOpacity)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -269,7 +255,7 @@ fun SplashScreen() {
                 )
 
                 Text(
-                    "${(progress.value * 100).toInt()}%",
+                    "${(progress * 100).toInt()}%",
                     color = Noir.Primary,
                     fontSize = 11.sp
                 )
@@ -285,7 +271,7 @@ fun SplashScreen() {
             ) {
                 Box(
                     Modifier
-                        .fillMaxWidth(progress.value)
+                        .fillMaxWidth(progress)
                         .fillMaxHeight()
                         .background(
                             Brush.linearGradient(
