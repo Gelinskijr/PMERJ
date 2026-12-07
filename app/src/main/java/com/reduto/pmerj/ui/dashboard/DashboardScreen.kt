@@ -30,6 +30,7 @@ import kotlinx.coroutines.channels.Channel
 import com.reduto.pmerj.ui.admin.*
 import com.reduto.pmerj.ui.promotions.*
 import com.reduto.pmerj.ui.service.*
+import com.reduto.pmerj.ui.occurrences.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 
@@ -45,6 +46,13 @@ fun DashboardScreen(
 ) {
     var selected by remember { mutableStateOf(0) }
     var module by remember { mutableStateOf("") }
+
+    var ocorrenciaDestino by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    val ocorrenciaAberta =
+        module == "ocorrencias_detalhe"
 
     var denunciaDestino by remember {
         mutableStateOf<String?>(null)
@@ -162,6 +170,11 @@ fun DashboardScreen(
 
     fun voltarModulo() {
         module = when {
+            module == "ocorrencias_detalhe" -> {
+                ocorrenciaDestino = null
+                "Ocorrencias"
+            }
+
             module.startsWith("servico_") -> {
                 "Servico"
             }
@@ -182,7 +195,10 @@ fun DashboardScreen(
         }
     }
 
-    BackHandler(enabled = module.isNotEmpty()) {
+    BackHandler(
+        enabled = module.isNotEmpty() &&
+            !ocorrenciaAberta
+    ) {
         voltarModulo()
     }
 
@@ -190,6 +206,7 @@ fun DashboardScreen(
         modifier = Modifier.systemBarsPadding(),
         containerColor = Navy,
         bottomBar = {
+            if (!ocorrenciaAberta) {
             NavigationBar(
                 containerColor = Panel
             ) {
@@ -243,6 +260,7 @@ fun DashboardScreen(
                     )
                 }
             }
+            }
         }
     ) { padding ->
 
@@ -281,10 +299,13 @@ fun DashboardScreen(
                     )
                 }
 
-                IconButton(onClick = {
-                    selected = 2
-                    module = ""
-                }) {
+                IconButton(
+                    enabled = !ocorrenciaAberta,
+                    onClick = {
+                        selected = 2
+                        module = ""
+                    }
+                ) {
                     BadgedBox(
                         badge = {
                             if (notificacoesNaoLidas > 0) {
@@ -322,7 +343,8 @@ fun DashboardScreen(
                     "Efetivo",
                     "admin_contas_vinculadas",
                     "admin_contas_arquivadas",
-                    "admin_contas_incompletas"
+                    "admin_contas_incompletas",
+                    "ocorrencias_detalhe"
                 )) {
                     TextButton(onClick = { voltarModulo() }) {
                         Icon(Icons.Default.ArrowBack, null)
@@ -332,6 +354,38 @@ fun DashboardScreen(
                 }
 
                 when (module) {
+
+                    "Ocorrencias" -> {
+                        OccurrenceScreen(
+                            onOpenOccurrence = { id ->
+                                ocorrenciaDestino = id
+                                module = "ocorrencias_detalhe"
+                            }
+                        )
+                    }
+
+                    "ocorrencias_detalhe" -> {
+                        val id = ocorrenciaDestino
+
+                        if (id != null) {
+                            OccurrenceDetailScreen(
+                                ocorrenciaId = id,
+                                onBack = { voltarModulo() }
+                            )
+                        } else {
+                            Text(
+                                "Ocorrência indisponível.",
+                                color = Silver
+                            )
+
+                            TextButton(
+                                onClick = { voltarModulo() }
+                            ) {
+                                Text("Voltar ao mural")
+                            }
+                        }
+                    }
+
 
                     "Servico" -> {
                         ServiceScreen(
@@ -590,6 +644,15 @@ fun DashboardScreen(
                     "Comunicados" to Icons.Default.Campaign,
                     "Regulamentos" to Icons.Default.MenuBook
                 )
+
+                if (
+                    "ocorrencias.ver" !in allowed &&
+                    "ocorrencias.registrar" !in allowed
+                ) {
+                    modules.removeAll {
+                        it.first == "Ocorrencias"
+                    }
+                }
 
                 if ("efetivo.ver" !in allowed) {
                     modules.removeAll { it.first == "Efetivo" }
