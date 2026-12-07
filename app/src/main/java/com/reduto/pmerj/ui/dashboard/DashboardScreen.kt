@@ -31,6 +31,7 @@ import com.reduto.pmerj.ui.admin.*
 import com.reduto.pmerj.ui.promotions.*
 import com.reduto.pmerj.ui.service.*
 import com.reduto.pmerj.ui.occurrences.*
+import com.reduto.pmerj.ui.academy.AcademyNavigation
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.BackHandler
 
@@ -50,6 +51,8 @@ fun DashboardScreen(
     var ocorrenciaDestino by remember {
         mutableStateOf<String?>(null)
     }
+
+    val academiaAberta = module == "Academia"
 
     val ocorrenciaAberta =
         module == "ocorrencias_detalhe"
@@ -197,7 +200,7 @@ fun DashboardScreen(
 
     BackHandler(
         enabled = module.isNotEmpty() &&
-            !ocorrenciaAberta
+            !ocorrenciaAberta && !academiaAberta
     ) {
         voltarModulo()
     }
@@ -206,7 +209,7 @@ fun DashboardScreen(
         modifier = Modifier.systemBarsPadding(),
         containerColor = Navy,
         bottomBar = {
-            if (!ocorrenciaAberta) {
+            if (!ocorrenciaAberta && !academiaAberta) {
             NavigationBar(
                 containerColor = Panel
             ) {
@@ -300,7 +303,7 @@ fun DashboardScreen(
                 }
 
                 IconButton(
-                    enabled = !ocorrenciaAberta,
+                    enabled = !ocorrenciaAberta && !academiaAberta,
                     onClick = {
                         selected = 2
                         module = ""
@@ -344,7 +347,8 @@ fun DashboardScreen(
                     "admin_contas_vinculadas",
                     "admin_contas_arquivadas",
                     "admin_contas_incompletas",
-                    "ocorrencias_detalhe"
+                    "ocorrencias_detalhe",
+                    "Academia"
                 )) {
                     TextButton(onClick = { voltarModulo() }) {
                         Icon(Icons.Default.ArrowBack, null)
@@ -354,6 +358,8 @@ fun DashboardScreen(
                 }
 
                 when (module) {
+                    "Academia" -> AcademyNavigation(policial) { module = "" }
+
 
                     "Ocorrencias" -> {
                         OccurrenceScreen(
@@ -652,6 +658,10 @@ fun DashboardScreen(
                     modules.removeAll {
                         it.first == "Ocorrencias"
                     }
+                }
+
+                if ("academia.ver" !in allowed) {
+                    modules.removeAll { it.first == "Academia" }
                 }
 
                 if ("efetivo.ver" !in allowed) {
