@@ -14,6 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
@@ -64,6 +67,62 @@ fun SplashScreen() {
     val scale = remember { Animatable(0.88f) }
     val progress = remember { Animatable(0f) }
     val textOpacity = remember { Animatable(0f) }
+    val crestBlur = remember { Animatable(12f) }
+    val textOffset = remember { Animatable(18f) }
+    val headerOpacity = remember { Animatable(0f) }
+
+    val motion = rememberInfiniteTransition(
+        label = "NoirMotion"
+    )
+
+    val glow by motion.animateFloat(
+        initialValue = 0.15f,
+        targetValue = 0.40f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "AmbientGlow"
+    )
+
+    val pulse by motion.animateFloat(
+        initialValue = 0.4f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "StatusPulse"
+    )
+
+    val shimmer by motion.animateFloat(
+        initialValue = -0.4f,
+        targetValue = 1.4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1400, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "LoadingShimmer"
+    )
+
+    LaunchedEffect(Unit) {
+        crestBlur.animateTo(
+            0f,
+            tween(1400, easing = FastOutSlowInEasing)
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        delay(500)
+        textOffset.animateTo(
+            0f,
+            tween(1000, easing = FastOutSlowInEasing)
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        headerOpacity.animateTo(1f, tween(800))
+    }
 
     LaunchedEffect(Unit) {
         opacity.animateTo(1f, tween(1100))
@@ -105,12 +164,15 @@ fun SplashScreen() {
             .padding(28.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .alpha(headerOpacity.value),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 Modifier
                     .size(6.dp)
+                    .alpha(pulse)
                     .clip(RoundedCornerShape(50))
                     .background(Noir.Primary)
             )
@@ -131,19 +193,43 @@ fun SplashScreen() {
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Image(
-                painter = painterResource(R.drawable.pmerj_logo),
-                contentDescription = "Brasão PMERJ",
-                modifier = Modifier
-                    .size(175.dp)
-                    .scale(scale.value)
-                    .alpha(opacity.value)
-            )
+            Box(
+                modifier = Modifier.size(175.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .alpha(opacity.value)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color.White.copy(alpha = glow * 0.22f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+
+                Image(
+                    painter = painterResource(R.drawable.pmerj_logo),
+                    contentDescription = "Brasão PMERJ",
+                    modifier = Modifier
+                        .size(175.dp)
+                        .scale(scale.value)
+                        .alpha(opacity.value)
+                        .blur(crestBlur.value.dp)
+                )
+            }
 
             Spacer(Modifier.height(26.dp))
 
             Column(
-                modifier = Modifier.alpha(textOpacity.value),
+                modifier = Modifier
+                    .alpha(textOpacity.value)
+                    .graphicsLayer {
+                        translationY = textOffset.value.dp.toPx()
+                    },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
@@ -201,7 +287,21 @@ fun SplashScreen() {
                     Modifier
                         .fillMaxWidth(progress.value)
                         .fillMaxHeight()
-                        .background(Noir.Primary)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Noir.Primary.copy(alpha = 0.75f),
+                                    Color.White,
+                                    Noir.Primary.copy(alpha = 0.75f)
+                                ),
+                                start = Offset(
+                                    shimmer * 800f - 180f, 0f
+                                ),
+                                end = Offset(
+                                    shimmer * 800f + 180f, 0f
+                                )
+                            )
+                        )
                 )
             }
 
